@@ -61,7 +61,7 @@ npm run serve        # http://localhost:8081 ，已代理 /kingdee → http://lo
 
 ### 3. 接入已有若依项目
 
-1. 复制 `ruoyi-ui/src/api/kingdee/receive.js`、`ruoyi-ui/src/views/kingdee/receive/`（含 `DynamicTable.vue`）和 `ruoyi-ui/src/views/kingdee/schema/`（字段字典）到现有 `ruoyi-ui/src/` 对应目录。
+1. 复制 `ruoyi-ui/src/api/kingdee/receive.js`、`ruoyi-ui/src/api/kingdee/template.js`、`ruoyi-ui/src/utils/download.js`、`ruoyi-ui/src/views/kingdee/receive/`（含 `DynamicTable.vue`）和 `ruoyi-ui/src/views/kingdee/schema/`（字段字典）到现有 `ruoyi-ui/src/` 对应目录。
 2. **不要覆盖**已有若依的 `src/utils/request.js`、`src/router/index.js`、`src/main.js`、`src/App.vue`（这些文件仅用于本仓库独立运行）；页面使用的 `@/utils/request` 会自动指向若依原版封装。
 3. 执行 `sql/kingdee_menu.sql` 添加菜单与 `kingdee:receive:query` 权限，刷新若依前端即可在菜单中打开。
 4. 若依自带 `VUE_APP_BASE_API = '/prod-api'`，请把后端 `/kingdee/**` 加入反向代理，或把 `request.js` 的 `baseURL` 指向后端地址。
@@ -74,6 +74,7 @@ npm run serve        # http://localhost:8081 ，已代理 /kingdee → http://lo
 | GET | `/kingdee/receive/query?fid=1001` | 按主表内码精确查询（同号多单时前端让用户选择内码） |
 | GET | `/kingdee/receive/query?billNo=xxx&fuzzy=true` | 只返回模糊匹配的单据候选列表 |
 | GET | `/kingdee/receive/list?billNo=xxx` | 单号联想（输入时自动补全） |
+| GET | `/kingdee/template/download?key=receiveBoxNo` | 下载 Excel 模板（当前：修改收货通知单箱号信息模板） |
 
 响应体：`{ "code": 200, "msg": "查询成功", "data": { found, billNo, fid, bill, tables, entries, summary, warnings, meta } }`。
 `tables` 为 13 个表分区，每个分区含 `{label, joinKey, count, columns, rows}`；`entries` 中每行含 `{row, ext, boxes, attachList, stats}`。
@@ -100,6 +101,7 @@ t_im_purrecbill.fid
 
 - **不做大 JOIN**：文档第 7 节指出一个明细可能对应多条箱唛/附件，直接 JOIN 会造成行数膨胀。实现按三个内码分表查询，再在 Java 层按内码分组组装。
 - **不推测未知字段**：文档只确认了部分字段，因此统一使用 `SELECT *` 返回动态 `Map`，前端 `DynamicTable` 按实际列名渲染；已知字段由前端 `schema/` 字典提供中文名，其余原样展示列名。
+- **模板下载**：`GET /kingdee/template/download?key=...` 统一从 `src/main/resources/template/` 提供 xlsx；新增模板只需放入资源文件，并在后端 `ExcelTemplate` 枚举追加 key、路径与中文下载文件名，前端复用 `downloadExcelTemplate(key)` 与 `saveBlob`。
 - **跨库兼容**：列名统一小写、数值/时间统一转字符串、内码数字按数值绑定（PostgreSQL `int8 = varchar` 会报错）；`IN` 条件按 500 个分批以兼容 Oracle 1000 上限。
 - **降级提示**：某张表不存在、字段名不同或无权限时，该表返回空并在 `warnings` 中提示，不影响其他表查询。
 - **安全**：表名/列名均为固定字面量，用户输入只经 `#{}` 绑定；单号做字符白名单校验（拒绝引号、空格、`%` 等）；单表行数默认上限 2000，可在 `application.yml` 调整。

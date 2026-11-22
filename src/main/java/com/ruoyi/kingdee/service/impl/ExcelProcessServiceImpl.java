@@ -80,7 +80,7 @@ public class ExcelProcessServiceImpl implements ExcelProcessService {
             }
             String code = trim(row.getCode());
             if (code == null) {
-                throw new IllegalArgumentException("第 " + (i + 1) + " 行 K 列（updateSql）缺少查询编码");
+                throw new IllegalArgumentException("第 " + (i + 1) + " 行 K 列（收货通知单号）缺少查询编码");
             }
 
             ReceivingBoxEntry entity = entityByCode.get(code);

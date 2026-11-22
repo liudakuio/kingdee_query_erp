@@ -161,9 +161,19 @@
         type="info"
         :closable="false"
         show-icon
-        title="请上传按固定 11 列模板整理的 Excel。后端按 K 列（表头 updateSql）中的编码匹配箱号信息，回填 fentryid、fdetailid 和 fseq，处理完成后下载结果 Excel。"
         class="inner-tip"
-      />
+      >
+        <template slot="title">
+          <span>请上传按固定 11 列模板整理的 Excel。后端按 K 列（表头 收货通知单号）中的编码匹配箱号信息，回填 fentryid、fdetailid 和 fseq，处理完成后下载结果 Excel。</span>
+          <el-button
+            type="text"
+            icon="el-icon-download"
+            class="template-download"
+            :loading="templateDownloading"
+            @click="downloadTemplate"
+          >下载修改收货通知单箱号信息模板</el-button>
+        </template>
+      </el-alert>
       <el-upload
         class="fix-uploader"
         drag
@@ -193,6 +203,8 @@
 
 <script>
 import { listReceiveBills, queryReceive, exportReceiveExcel, queryBatchReceive, exportBatchReceive, fixBoxNo } from '@/api/kingdee/receive'
+import { downloadExcelTemplate } from '@/api/kingdee/template'
+import { saveBlob } from '@/utils/download'
 import DossierPanel from './DossierPanel.vue'
 import { mergeDossiers, SOURCE_KEY, SOURCE_LABEL } from './mergeDossier'
 import { createReceiveSchema } from '../schema'
@@ -218,6 +230,7 @@ export default {
       errorMsg: '',
       fixDialogVisible: false,
       fixUploading: false,
+      templateDownloading: false,
       fixFile: null,
       fixFileList: []
     }
@@ -409,27 +422,23 @@ export default {
       })
     },
     saveExcelBlob(res, name) {
-      // 后端校验失败时返回 JSON 而非文件，不能把错误提示当成 Excel 下载
-      if (res && res.type && /json/i.test(res.type)) {
-        const reader = new FileReader()
-        reader.onload = () => {
-          let msg = '导出失败'
-          try { msg = (JSON.parse(reader.result) || {}).msg || msg } catch (e) { /* 保留默认提示 */ }
-          this.$message.error(msg)
-        }
-        reader.readAsText(res)
-        return
-      }
-      const blob = res instanceof Blob ? res : new Blob([res])
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = name
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
-      this.$message.success('已导出 Excel')
+      return saveBlob(res, name).then(() => {
+        this.$message.success('已导出 Excel')
+      }).catch(err => {
+        this.$message.error((err && err.message) || '导出失败')
+      })
+    },
+    downloadTemplate() {
+      this.templateDownloading = true
+      downloadExcelTemplate('receiveBoxNo').then(res =>
+        saveBlob(res, '修改收货通知单箱号信息模板.xlsx')
+      ).then(() => {
+        this.$message.success('模板已下载')
+      }).catch(err => {
+        this.$message.error((err && err.message) || '模板下载失败')
+      }).finally(() => {
+        this.templateDownloading = false
+      })
     },
     exportJson() {
       const isBatch = this.batchResults.length > 0
@@ -467,6 +476,7 @@ export default {
 .empty-block { margin-top: 18px; background: #fff; border-radius: 8px; padding: 40px 0; }
 .clickable-table { cursor: pointer; }
 .inner-tip { margin-bottom: 12px; }
+.template-download { margin-left: 8px; }
 .fix-uploader { margin-bottom: 12px; }
 .fix-summary { font-size: 12px; color: #909399; }
 </style>
