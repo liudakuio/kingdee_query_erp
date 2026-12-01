@@ -19,13 +19,17 @@ public final class QuerySupport {
     private QuerySupport() {
     }
 
-    /** 一张表的一次查询动作；只在工具层出现，业务 Service 直接传 Lambda。 */
+    /**
+     * 一张表的一次查询动作；只在工具层出现，业务 Service 直接传 Lambda。
+     */
     @FunctionalInterface
     public interface DbQuery<T> {
         List<T> execute();
     }
 
-    /** 按一批关联键查询子表；只在工具层出现，业务 Service 直接传方法引用。 */
+    /**
+     * 按一批关联键查询子表；只在工具层出现，业务 Service 直接传方法引用。
+     */
     @FunctionalInterface
     public interface KeyQuery<T> {
         List<T> execute(List<Object> ids, RowBounds rowBounds);
@@ -50,7 +54,9 @@ public final class QuerySupport {
         }
     }
 
-    /** 取异常链最末端的根因，生成面向用户的简短提示。 */
+    /**
+     * 取异常链最末端的根因，生成面向用户的简短提示。
+     */
     public static String rootMessage(String table, DataAccessException e) {
         Throwable root = e;
         while (root.getCause() != null) {
@@ -59,12 +65,16 @@ public final class QuerySupport {
         return "表 " + table + " 查询失败（可能不存在、字段名不同或无读取权限）：" + root.getMessage();
     }
 
-    /** 构造从 0 开始、限定最大行数的 RowBounds。 */
+    /**
+     * 构造从 0 开始、限定最大行数的 RowBounds。
+     */
     public static RowBounds bounds(int limit) {
         return new RowBounds(0, Math.max(1, limit));
     }
 
-    /** 去除首尾空白；空白串统一转成 null。 */
+    /**
+     * 去除首尾空白；空白串统一转成 null。
+     */
     public static String trimToNull(String value) {
         if (value == null || value.trim().isEmpty()) {
             return null;
@@ -72,12 +82,16 @@ public final class QuerySupport {
         return value.trim();
     }
 
-    /** 统计值归一化为 long，非数字按 0 处理。 */
+    /**
+     * 统计值归一化为 long，非数字按 0 处理。
+     */
     public static long longOf(Object value) {
         return value instanceof Number ? ((Number) value).longValue() : 0L;
     }
 
-    /** 从分组结果中安全取行；空 key 直接返回空列表。 */
+    /**
+     * 从分组结果中安全取行；空 key 直接返回空列表。
+     */
     public static <T> List<T> rowsOf(java.util.Map<String, List<T>> grouped, String key) {
         return key == null ? Collections.<T>emptyList()
                 : grouped.getOrDefault(key, Collections.<T>emptyList());

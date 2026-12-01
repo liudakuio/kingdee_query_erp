@@ -15,8 +15,9 @@ public final class BillNos {
     }
 
     public static List<String> parse(String value) {
+        validate(value);
         Set<String> numbers = new LinkedHashSet<>();
-        if (value == null || value.trim().isEmpty()) {
+        if (value.trim().isEmpty()) {
             return new ArrayList<>(numbers);
         }
         for (String part : value.split("[,，]")) {
@@ -28,7 +29,9 @@ public final class BillNos {
         return new ArrayList<>(numbers);
     }
 
-    /** 输入框是否包含多个单号，供前端/后端选择批量通道。 */
+    /**
+     * 输入框是否包含多个单号，供前端/后端选择批量通道。
+     */
     public static boolean isMultiple(String value) {
         return value != null && (value.indexOf(',') >= 0 || value.indexOf('，') >= 0);
     }

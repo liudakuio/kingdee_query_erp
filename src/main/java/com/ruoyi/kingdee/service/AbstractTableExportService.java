@@ -45,15 +45,21 @@ import java.util.stream.Collectors;
  */
 public abstract class AbstractTableExportService {
 
-    /** 导出全部表。 */
+    /**
+     * 导出全部表。
+     */
     public static final String ALL_TABLES = "all";
 
     private static final Logger log = LoggerFactory.getLogger(AbstractTableExportService.class);
     private static final int MIN_COLUMN_WIDTH = 14;
     private static final int MAX_COLUMN_WIDTH = 60;
-    /** 批量导出中标识该行来自哪个单据的追加列 */
+    /**
+     * 批量导出中标识该行来自哪个单据的追加列
+     */
     private static final String BILL_NO_HEADER = "单据编号";
-    /** 实体字段按列名缓存，避免每行重复反射解析。 */
+    /**
+     * 实体字段按列名缓存，避免每行重复反射解析。
+     */
     private static final ConcurrentMap<Class<?>, Map<String, Field>> FIELD_CACHE = new ConcurrentHashMap<>();
 
     private final Map<String, TableExportCustomizer> customizerByTable;
@@ -70,19 +76,29 @@ public abstract class AbstractTableExportService {
         this.customizerByTable = Collections.unmodifiableMap(index);
     }
 
-    /** 子类提供单据档案；返回类型为强类型 VO 基类。 */
+    /**
+     * 子类提供单据档案；返回类型为强类型 VO 基类。
+     */
     protected abstract DossierResultVO queryDossier(String billNo, String fid);
 
-    /** 子类提供批量档案。 */
+    /**
+     * 子类提供批量档案。
+     */
     protected abstract BatchResultVO queryBatchDossier(String billNos);
 
-    /** 子类提供可导出的表名列表（决定工作表顺序）。 */
+    /**
+     * 子类提供可导出的表名列表（决定工作表顺序）。
+     */
     protected abstract List<String> tableNames();
 
-    /** 子类提供字段中文标签。 */
+    /**
+     * 子类提供字段中文标签。
+     */
     protected abstract Map<String, String> columnLabels();
 
-    /** 单据导出：每张表一个工作表。 */
+    /**
+     * 单据导出：每张表一个工作表。
+     */
     public byte[] build(String billNo, String fid, String table) throws IOException {
         DossierResultVO dossier = queryDossier(billNo, fid);
         if (!dossier.isFound()) {
@@ -124,7 +140,9 @@ public abstract class AbstractTableExportService {
         return new ExcelExportResult(buildBatch(joined, table), "批量" + billNos.size() + "单");
     }
 
-    /** 批量导出：每张表一个工作表，多单据的行顺序追加，末尾追加「单据编号」列。 */
+    /**
+     * 批量导出：每张表一个工作表，多单据的行顺序追加，末尾追加「单据编号」列。
+     */
     public byte[] buildBatch(String billNos, String table) throws IOException {
         BatchResultVO batch = queryBatchDossier(billNos);
         List<DossierResultVO> items = batch.getItems() == null ? Collections.<DossierResultVO>emptyList() : batch.getItems();
@@ -158,7 +176,9 @@ public abstract class AbstractTableExportService {
         return out.toByteArray();
     }
 
-    /** 写入一个工作表；告警按 sheet 去重，不因单行取值失败中断整份导出。 */
+    /**
+     * 写入一个工作表；告警按 sheet 去重，不因单行取值失败中断整份导出。
+     */
     private void writeSheet(XSSFWorkbook workbook, CellStyle headerStyle, String tableName,
                             List<String> columns, List<ExportRow> rows,
                             boolean withBillNo, Map<String, String> labels) {
@@ -221,7 +241,9 @@ public abstract class AbstractTableExportService {
         }
     }
 
-    /** 单个自定义列取值失败只写空值，整份导出不中断；同一张表最多告警一次。 */
+    /**
+     * 单个自定义列取值失败只写空值，整份导出不中断；同一张表最多告警一次。
+     */
     private String resolve(CustomColumn column, RowExportContext context, String tableName,
                            Set<String> warnedTables) {
         try {
@@ -234,7 +256,9 @@ public abstract class AbstractTableExportService {
         }
     }
 
-    /** 未注册表级处理器时返回空列表，其余表零额外开销。 */
+    /**
+     * 未注册表级处理器时返回空列表，其余表零额外开销。
+     */
     private List<CustomColumn> extraColumnsOf(String tableName) {
         TableExportCustomizer customizer = customizerByTable.get(tableName);
         if (customizer == null) {
@@ -244,7 +268,9 @@ public abstract class AbstractTableExportService {
         return columns == null ? Collections.emptyList() : columns;
     }
 
-    /** table 为空 / all 时按业务定义顺序导出全部表；否则只导出指定表。 */
+    /**
+     * table 为空 / all 时按业务定义顺序导出全部表；否则只导出指定表。
+     */
     protected List<String> resolveTableNames(String table) {
         if (table == null || table.trim().isEmpty() || ALL_TABLES.equalsIgnoreCase(table.trim())) {
             return tableNames();
@@ -256,7 +282,9 @@ public abstract class AbstractTableExportService {
         return Collections.singletonList(name);
     }
 
-    /** 从强类型档案中取指定表的数据块。 */
+    /**
+     * 从强类型档案中取指定表的数据块。
+     */
     private TableSectionVO sectionOf(DossierResultVO dossier, String tableName) {
         Map<String, TableSectionVO> tables = dossier.getTables();
         TableSectionVO section = tables == null ? null : tables.get(tableName);
@@ -269,7 +297,9 @@ public abstract class AbstractTableExportService {
         return section;
     }
 
-    /** 读取实体字段值并按列名建立索引；字段元数据按类型缓存。 */
+    /**
+     * 读取实体字段值并按列名建立索引；字段元数据按类型缓存。
+     */
     private Map<String, Object> valuesOf(Object entity) {
         Map<String, Object> values = new LinkedHashMap<>();
         if (entity == null) {
@@ -314,13 +344,17 @@ public abstract class AbstractTableExportService {
         return style;
     }
 
-    /** 表头同时展示中文标签和数据库列名，便于导出后核对字段。 */
+    /**
+     * 表头同时展示中文标签和数据库列名，便于导出后核对字段。
+     */
     private String headerOf(Map<String, String> labels, String column) {
         String label = labels.get(column);
         return label == null ? column : label + " (" + column + ")";
     }
 
-    /** 中文按两个字符宽估算，避免表头被截断。 */
+    /**
+     * 中文按两个字符宽估算，避免表头被截断。
+     */
     private int displayLength(String text) {
         int length = 0;
         for (char c : text.toCharArray()) {
@@ -333,7 +367,9 @@ public abstract class AbstractTableExportService {
         return value == null ? "" : String.valueOf(value);
     }
 
-    /** 导出行的来源：实体数据 + 所属单据编号与内码。 */
+    /**
+     * 导出行的来源：实体数据 + 所属单据编号与内码。
+     */
     private static final class ExportRow {
         private final Object entity;
         private final String billNo;

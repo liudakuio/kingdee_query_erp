@@ -64,7 +64,9 @@ public class ExcelProcessServiceImpl implements ExcelProcessService {
         return output.toByteArray();
     }
 
-    /** 业务处理：回填 fentryid、fdetailid 与分组递增的 fseq。 */
+    /**
+     * 业务处理：回填 fentryid、fdetailid 与分组递增的 fseq。
+     */
     private List<ExcelProcessRowVO> doBusiness(List<ExcelProcessRowVO> rows) {
         if (rows == null || rows.isEmpty()) {
             return rows;
@@ -103,7 +105,9 @@ public class ExcelProcessServiceImpl implements ExcelProcessService {
         return rows;
     }
 
-    /** 拆分预留 fentryid 输入，支持中英文逗号、空白与换行。 */
+    /**
+     * 拆分预留 fentryid 输入，支持中英文逗号、空白与换行。
+     */
     private Set<String> parseFentryIds(String raw) {
         Set<String> ids = new LinkedHashSet<>();
         if (raw == null || raw.trim().isEmpty()) {
@@ -118,7 +122,9 @@ public class ExcelProcessServiceImpl implements ExcelProcessService {
         return ids;
     }
 
-    /** 归一化 Excel 数值单元格读出的 "1001.0" 为 "1001"。 */
+    /**
+     * 归一化 Excel 数值单元格读出的 "1001.0" 为 "1001"。
+     */
     private String normalizeFentryId(String value) {
         String id = trim(value);
         if (id != null && id.matches("-?\\d+\\.0+")) {

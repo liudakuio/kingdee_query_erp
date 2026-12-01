@@ -37,7 +37,9 @@ public class DefaultBoxNoFixHandler implements BoxNoFixHandler {
         return result;
     }
 
-    /** 按 fentryid 建立上传表索引，同名以先出现的行为准。 */
+    /**
+     * 按 fentryid 建立上传表索引，同名以先出现的行为准。
+     */
     private Map<String, UploadedBoxNoRow> indexByMatchKey(List<UploadedBoxNoRow> uploaded) {
         Map<String, UploadedBoxNoRow> index = new LinkedHashMap<>();
         if (uploaded == null) {
@@ -52,7 +54,9 @@ public class DefaultBoxNoFixHandler implements BoxNoFixHandler {
         return index;
     }
 
-    /** 当前行的 fentryid（实体字段，列名固定）。 */
+    /**
+     * 当前行的 fentryid（实体字段，列名固定）。
+     */
     String matchKeyOf(ReceivingBoxEntry entity) {
         if (entity == null) {
             return null;
@@ -61,7 +65,9 @@ public class DefaultBoxNoFixHandler implements BoxNoFixHandler {
         return value == null || String.valueOf(value).trim().isEmpty() ? null : String.valueOf(value).trim();
     }
 
-    /** 上传实体的匹配键。 */
+    /**
+     * 上传实体的匹配键。
+     */
     String matchKeyOfRow(UploadedBoxNoRow row) {
         return row == null ? null : row.getMatchKey();
     }
@@ -73,7 +79,9 @@ public class DefaultBoxNoFixHandler implements BoxNoFixHandler {
         return UploadedBoxNoRow.valueOfColumn(row, candidates);
     }
 
-    /** 供外部复用的箱号列候选，避免再维护第二份字符串常量。 */
+    /**
+     * 供外部复用的箱号列候选，避免再维护第二份字符串常量。
+     */
     static List<String> boxNoKeys() {
         return BoxNoColumnAliases.BOX_NO_KEYS;
     }

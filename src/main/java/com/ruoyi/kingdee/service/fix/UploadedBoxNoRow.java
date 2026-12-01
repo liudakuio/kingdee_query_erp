@@ -16,13 +16,19 @@ import java.util.Map;
 @Data
 public class UploadedBoxNoRow {
 
-    /** 用于与当前行匹配的 fentryid，找不到时为 null。 */
+    /**
+     * 用于与当前行匹配的 fentryid，找不到时为 null。
+     */
     private String matchKey;
 
-    /** 上传表中的正确箱号，找不到时为 null。 */
+    /**
+     * 上传表中的正确箱号，找不到时为 null。
+     */
     private String boxNo;
 
-    /** 原始列值，key = Excel 表头（已去空格）。 */
+    /**
+     * 原始列值，key = Excel 表头（已去空格）。
+     */
     private Map<String, String> values = new LinkedHashMap<>();
 
     /**
@@ -38,7 +44,9 @@ public class UploadedBoxNoRow {
         return row;
     }
 
-    /** 按候选列名依次取第一个非空值；列名大小写不敏感。 */
+    /**
+     * 按候选列名依次取第一个非空值；列名大小写不敏感。
+     */
     public static String valueOfColumn(Map<String, ?> row, List<String> candidates) {
         if (row == null || row.isEmpty()) {
             return null;

@@ -44,7 +44,9 @@ public final class BatchAssembler {
         return batch;
     }
 
-    /** 构造单个单号查询失败时的占位结果，便于前端按相同结构渲染。 */
+    /**
+     * 构造单个单号查询失败时的占位结果，便于前端按相同结构渲染。
+     */
     public static DossierResultVO error(String billNo, String message) {
         DossierResultVO item = new DossierResultVO();
         item.setBillNo(billNo);

@@ -19,7 +19,9 @@ import java.util.Map;
 @Service
 public class ExcelExportService extends AbstractTableExportService {
 
-    /** 导出全部 13 张表。 */
+    /**
+     * 导出全部 13 张表。
+     */
     public static final String ALL_TABLES = AbstractTableExportService.ALL_TABLES;
 
     private final PurReceiveService queryService;
@@ -30,7 +32,9 @@ public class ExcelExportService extends AbstractTableExportService {
         this.queryService = queryService;
     }
 
-    /** 统一导出入口：查询条件解析与单/批量格式选择都在服务层完成。 */
+    /**
+     * 统一导出入口：查询条件解析与单/批量格式选择都在服务层完成。
+     */
     public ExcelExportResult export(PurReceiveQuery query) throws IOException {
         return exportByBillNos(queryService.resolveBillNos(query), query.getTable());
     }

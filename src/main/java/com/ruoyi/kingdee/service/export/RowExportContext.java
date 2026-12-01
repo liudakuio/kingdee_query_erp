@@ -26,32 +26,44 @@ public class RowExportContext {
         this.tableName = tableName;
     }
 
-    /** 当前行的 domain 实体。 */
+    /**
+     * 当前行的 domain 实体。
+     */
     public Object getRowEntity() {
         return rowEntity;
     }
 
-    /** 所属单据编号。 */
+    /**
+     * 所属单据编号。
+     */
     public String getBillNo() {
         return billNo;
     }
 
-    /** 主表内码，供自定义列生成 SQL 等场景使用。 */
+    /**
+     * 主表内码，供自定义列生成 SQL 等场景使用。
+     */
     public String getFid() {
         return fid;
     }
 
-    /** 当前表名。 */
+    /**
+     * 当前表名。
+     */
     public String getTableName() {
         return tableName;
     }
 
-    /** 按数据库列名取原始值。 */
+    /**
+     * 按数据库列名取原始值。
+     */
     public Object value(String column) {
         return values.get(column);
     }
 
-    /** 按数据库列名取文本值，null 统一转为空串。 */
+    /**
+     * 按数据库列名取文本值，null 统一转为空串。
+     */
     public String text(String column) {
         Object value = values.get(column);
         return value == null ? "" : String.valueOf(value);

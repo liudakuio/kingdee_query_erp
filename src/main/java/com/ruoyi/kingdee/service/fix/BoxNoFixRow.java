@@ -12,13 +12,21 @@ import java.util.Map;
 @Data
 public class BoxNoFixRow {
 
-    /** 当前查询到的箱号信息行（采购收货单箱号实体） */
+    /**
+     * 当前查询到的箱号信息行（采购收货单箱号实体）
+     */
     private ReceivingBoxEntry current;
-    /** 上传表中命中的修正值（key = Excel 列名） */
+    /**
+     * 上传表中命中的修正值（key = Excel 列名）
+     */
     private Map<String, String> applied = new LinkedHashMap<>();
-    /** 是否在上传表中找到对应箱号 */
+    /**
+     * 是否在上传表中找到对应箱号
+     */
     private boolean matched;
-    /** 处理说明，例如「已按上传表修正」「上传表中未找到该箱号」 */
+    /**
+     * 处理说明，例如「已按上传表修正」「上传表中未找到该箱号」
+     */
     private String message;
 
     public static BoxNoFixRow of(ReceivingBoxEntry current) {

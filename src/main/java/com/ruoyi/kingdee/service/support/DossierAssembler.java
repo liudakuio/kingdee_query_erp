@@ -45,7 +45,9 @@ public final class DossierAssembler {
         return section;
     }
 
-    /** 统计有数据的表数量。 */
+    /**
+     * 统计有数据的表数量。
+     */
     public static int countNonEmpty(Map<String, TableSectionVO> tables) {
         int count = 0;
         for (TableSectionVO section : tables.values()) {
@@ -56,7 +58,9 @@ public final class DossierAssembler {
         return count;
     }
 
-    /** 把主表实体转换为候选单据 VO；内码统一为字符串。 */
+    /**
+     * 把主表实体转换为候选单据 VO；内码统一为字符串。
+     */
     public static BillCandidateVO candidate(Object fid, Object billNo, Object status, Object bizDate) {
         BillCandidateVO candidate = new BillCandidateVO();
         candidate.setFid(RowUtils.keyOf(fid));
@@ -70,11 +74,11 @@ public final class DossierAssembler {
     /**
      * 统一写入告警与查询元信息。
      *
-     * @param result    本次查询结果
-     * @param start     查询开始时间（毫秒）
-     * @param warnings  查询过程中收集的降级告警
+     * @param result      本次查询结果
+     * @param start       查询开始时间（毫秒）
+     * @param warnings    查询过程中收集的降级告警
      * @param environment Spring Environment，用于判断数据源模式
-     * @param tableCount 当前业务的表数量
+     * @param tableCount  当前业务的表数量
      */
     public static void finish(DossierResultVO result, long start, List<String> warnings,
                               Environment environment, int tableCount) {

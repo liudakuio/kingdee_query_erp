@@ -89,7 +89,9 @@ public class PurReceiveService {
         return batch;
     }
 
-    /** 供导出复用：把查询条件解析成采购收货单号列表。 */
+    /**
+     * 供导出复用：把查询条件解析成采购收货单号列表。
+     */
     public List<String> resolveBillNos(PurReceiveQuery query) {
         return resolveBillNos(query, new ArrayList<String>());
     }
@@ -100,9 +102,7 @@ public class PurReceiveService {
         String receiveNoticeBillNo = QuerySupport.trimToNull(query.getReceiveNoticeBillNo());
         if (receiveNoticeBillNo != null) {
             for (String noticeNo : BillNos.parse(receiveNoticeBillNo)) {
-                BillNos.validate(noticeNo);
-                List<PurRecBill> rows = QuerySupport.safe(PurReceiveSchema.BILL,
-                        () -> receiveNoticeMapper.selectPurRecBillByFbillno(noticeNo), warnings, log);
+                List<PurRecBill> rows = QuerySupport.safe(PurReceiveSchema.BILL, () -> receiveNoticeMapper.selectPurRecBillByFbillno(noticeNo), warnings, log);
                 if (rows.isEmpty()) {
                     warnings.add("未找到收货通知单号 " + noticeNo + " 对应的采购收货单");
                 }

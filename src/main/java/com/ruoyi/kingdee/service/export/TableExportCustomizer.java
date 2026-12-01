@@ -9,9 +9,13 @@ import java.util.List;
  */
 public interface TableExportCustomizer {
 
-    /** 作用的表名，建议使用 PurReceiveSchema 中的表名常量。 */
+    /**
+     * 作用的表名，建议使用 PurReceiveSchema 中的表名常量。
+     */
     String tableName();
 
-    /** 该表需要追加的列，返回空列表表示不追加。 */
+    /**
+     * 该表需要追加的列，返回空列表表示不追加。
+     */
     List<CustomColumn> extraColumns();
 }

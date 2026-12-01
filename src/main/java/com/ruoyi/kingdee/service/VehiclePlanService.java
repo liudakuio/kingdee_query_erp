@@ -67,7 +67,9 @@ public class VehiclePlanService {
         return queryBatch(String.join(",", billNos));
     }
 
-    /** 供导出复用：把查询条件解析成单号列表。 */
+    /**
+     * 供导出复用：把查询条件解析成单号列表。
+     */
     public List<String> resolveBillNos(BillQuery query) {
         String batchNos = query.batchNos();
         if (batchNos == null) {
@@ -75,13 +77,14 @@ public class VehiclePlanService {
             if (billNo == null) {
                 throw new IllegalArgumentException("请输入采购车辆计划单号");
             }
-            BillNos.validate(billNo);
             batchNos = billNo;
         }
         return BillNos.parse(batchNos);
     }
 
-    /** 兼容内部调用的简化入口；Controller 统一使用 {@link #query(BillQuery)}。 */
+    /**
+     * 兼容内部调用的简化入口；Controller 统一使用 {@link #query(BillQuery)}。
+     */
     public VehiclePlanDossierVO query(String billNo) {
         BillQuery query = new BillQuery();
         query.setBillNo(billNo);
@@ -156,7 +159,9 @@ public class VehiclePlanService {
         return BatchAssembler.build(items, totals, "demo");
     }
 
-    /** 构造单项查询失败结果，保持批量结果结构一致。 */
+    /**
+     * 构造单项查询失败结果，保持批量结果结构一致。
+     */
     private VehiclePlanDossierVO errorItem(String billNo, String message) {
         VehiclePlanDossierVO item = new VehiclePlanDossierVO();
         item.setBillNo(billNo);
@@ -165,7 +170,9 @@ public class VehiclePlanService {
         return item;
     }
 
-    /** 逐表查询并组装一个完整档案。 */
+    /**
+     * 逐表查询并组装一个完整档案。
+     */
     private void buildDossier(VehiclePlan plan, VehiclePlanDossierVO result, List<String> warnings) {
         final Object fid = plan.getFid();
 
@@ -225,12 +232,16 @@ public class VehiclePlanService {
         result.setSummary(summary);
     }
 
-    /** 把 Schema 中的表定义转换为业务 VO。 */
+    /**
+     * 把 Schema 中的表定义转换为业务 VO。
+     */
     private TableDefVO def(String tableName) {
         return VehiclePlanSchema.tableDef(tableName).toVO();
     }
 
-    /** 按表定义构造数据块，避免手工拼 count/columns/rows 等动态 key。 */
+    /**
+     * 按表定义构造数据块，避免手工拼 count/columns/rows 等动态 key。
+     */
     private void putSection(Map<String, TableSectionVO> tables,
                             TableDefVO def, List<?> rows, Class<?> entityType) {
         TableSectionVO section = DossierAssembler.section(def, rows, entityType, properties.getMaxRowsPerTable());

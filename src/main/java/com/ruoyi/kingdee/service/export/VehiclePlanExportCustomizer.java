@@ -6,7 +6,9 @@ import org.springframework.stereotype.Component;
 import java.util.Collections;
 import java.util.List;
 
-/** 采购车辆计划箱件信息表的导出定制示例，改这里即可调整导出列内容。 */
+/**
+ * 采购车辆计划箱件信息表的导出定制示例，改这里即可调整导出列内容。
+ */
 @Component
 public class VehiclePlanExportCustomizer implements TableExportCustomizer {
 

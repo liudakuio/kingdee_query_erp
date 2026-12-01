@@ -27,7 +27,9 @@ public class CustomColumn {
         return new CustomColumn(header, valueResolver);
     }
 
-    /** null 一律转成空单元格，保证每行都有该列。 */
+    /**
+     * null 一律转成空单元格，保证每行都有该列。
+     */
     public String resolve(RowExportContext context) {
         String value = valueResolver.resolve(context);
         return value == null ? "" : value;

@@ -16,16 +16,26 @@ import java.util.Map;
 @Data
 public class BoxNoExcelVo {
 
-    /** 当前箱号信息各列的单元格文本（key = 数据库列名） */
+    /**
+     * 当前箱号信息各列的单元格文本（key = 数据库列名）
+     */
     private Map<String, String> values = new LinkedHashMap<>();
-    /** 正确箱号（取自上传表命中行的箱号列，上传表没有箱号列时为空） */
+    /**
+     * 正确箱号（取自上传表命中行的箱号列，上传表没有箱号列时为空）
+     */
     private String correctBoxNo = "";
-    /** 处理说明 */
+    /**
+     * 处理说明
+     */
     private String message = "";
-    /** 是否命中（决定底色：浅黄 = 已修正，浅红 = 未匹配） */
+    /**
+     * 是否命中（决定底色：浅黄 = 已修正，浅红 = 未匹配）
+     */
     private boolean matched;
 
-    /** 由处理结果组装导出行：列值统一转文本，正确箱号从上传命中行取值 */
+    /**
+     * 由处理结果组装导出行：列值统一转文本，正确箱号从上传命中行取值
+     */
     public static BoxNoExcelVo of(BoxNoFixRow row) {
         BoxNoExcelVo vo = new BoxNoExcelVo();
         if (row == null) {
@@ -39,7 +49,9 @@ public class BoxNoExcelVo {
         return vo;
     }
 
-    /** 实体字段转列文本（key = 数据库列名，顺序与实体声明一致） */
+    /**
+     * 实体字段转列文本（key = 数据库列名，顺序与实体声明一致）
+     */
     private static Map<String, String> valuesOf(ReceivingBoxEntry entity) {
         Map<String, String> values = new LinkedHashMap<>();
         if (entity == null) {

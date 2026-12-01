@@ -32,13 +32,21 @@ import java.util.Map;
  */
 public final class BoxNoExcelSupport {
 
-    /** 追加列：上传表中命中的正确箱号 */
+    /**
+     * 追加列：上传表中命中的正确箱号
+     */
     public static final String CORRECT_BOX_NO_HEADER = "正确箱号";
-    /** 追加列：处理说明 */
+    /**
+     * 追加列：处理说明
+     */
     public static final String MESSAGE_HEADER = "处理说明";
-    /** 已修正行的底色（浅黄） */
+    /**
+     * 已修正行的底色（浅黄）
+     */
     private static final short MATCHED_COLOR = IndexedColors.LIGHT_YELLOW.getIndex();
-    /** 未匹配行的底色（浅红） */
+    /**
+     * 未匹配行的底色（浅红）
+     */
     private static final short UNMATCHED_COLOR = IndexedColors.ROSE.getIndex();
 
     private BoxNoExcelSupport() {
@@ -91,7 +99,9 @@ public final class BoxNoExcelSupport {
         }
     }
 
-    /** 单元格转文本：数字用普通字符串表示，日期按 yyyy-MM-dd HH:mm:ss，公式取其文本结果。 */
+    /**
+     * 单元格转文本：数字用普通字符串表示，日期按 yyyy-MM-dd HH:mm:ss，公式取其文本结果。
+     */
     private static String cellText(Cell cell) {
         if (cell == null) {
             return "";
@@ -189,7 +199,9 @@ public final class BoxNoExcelSupport {
         }
     }
 
-    /** 中文按两个字符宽估算，避免表头与内容被截断 */
+    /**
+     * 中文按两个字符宽估算，避免表头与内容被截断
+     */
     private static int displayLength(String text) {
         int length = 0;
         for (char c : text.toCharArray()) {
