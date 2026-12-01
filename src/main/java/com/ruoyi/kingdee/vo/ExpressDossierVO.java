@@ -26,4 +26,15 @@ public class ExpressDossierVO extends DossierResultVO {
 
     /** 档案汇总。 */
     private DossierSummaryVO summary;
+
+    @Override
+    public BatchTotalsVO toBatchTotals() {
+        if (summary == null) {
+            return super.toBatchTotals();
+        }
+        BatchTotalsVO totals = new BatchTotalsVO();
+        totals.setEntryCount(summary.getEntryCount());
+        totals.setBoxCount(summary.getBoxCount());
+        return totals;
+    }
 }

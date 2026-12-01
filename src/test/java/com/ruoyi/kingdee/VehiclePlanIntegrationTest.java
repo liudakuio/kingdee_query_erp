@@ -31,16 +31,19 @@ class VehiclePlanIntegrationTest {
     void queryShouldReturnVehiclePlanDossier() throws Exception {
         mockMvc.perform(get("/kingdee/vehicleplan/query").param("billNo", "VP-20261113-0001"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.found").value(true))
-                .andExpect(jsonPath("$.data.billNo").value("VP-20261113-0001"))
-                .andExpect(jsonPath("$.data.tables.tk_usp_vehicleplan.count").value(1))
-                .andExpect(jsonPath("$.data.tables.tk_usp_container_entry.count").value(2))
-                .andExpect(jsonPath("$.data.tables.tk_usp_subentryentity.count").value(3))
-                .andExpect(jsonPath("$.data.tables.tk_usp_vehicleentry.count").value(1))
-                .andExpect(jsonPath("$.data.entries.length()").value(2))
-                .andExpect(jsonPath("$.data.summary.entryCount").value(2))
-                .andExpect(jsonPath("$.data.summary.boxCount").value(3))
-                .andExpect(jsonPath("$.data.summary.vehicleCount").value(1));
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.foundCount").value(1))
+                .andExpect(jsonPath("$.data.items.length()").value(1))
+                .andExpect(jsonPath("$.data.items[0].found").value(true))
+                .andExpect(jsonPath("$.data.items[0].billNo").value("VP-20261113-0001"))
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_vehicleplan.count").value(1))
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_container_entry.count").value(2))
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_subentryentity.count").value(3))
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_vehicleentry.count").value(1))
+                .andExpect(jsonPath("$.data.items[0].entries.length()").value(2))
+                .andExpect(jsonPath("$.data.items[0].summary.entryCount").value(2))
+                .andExpect(jsonPath("$.data.items[0].summary.boxCount").value(3))
+                .andExpect(jsonPath("$.data.items[0].summary.vehicleCount").value(1));
     }
 
     @Test

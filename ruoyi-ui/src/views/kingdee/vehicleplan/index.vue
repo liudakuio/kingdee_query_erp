@@ -63,7 +63,7 @@
     />
 
     <!-- 批量查询：所有单据合并成一份结果，各表首列标识来源单据 -->
-    <template v-if="batchResults.length">
+    <template v-if="isBatchQuery && dossiers.length">
       <vehicle-plan-panel
         v-if="mergedDossier.found"
         :dossier="mergedDossier"
@@ -85,8 +85,8 @@
 
     <!-- 单号查询 -->
     <vehicle-plan-panel
-      v-if="!batchResults.length && singleDossier && singleDossier.found"
-      :dossier="singleDossier"
+      v-if="!isBatchQuery && primaryDossier && primaryDossier.found"
+      :dossier="primaryDossier"
       :table-defs="tableDefs"
       :column-labels="columnLabels"
       :relations="metaInfo.relations || []"
@@ -101,6 +101,7 @@ import {
 import VehiclePlanPanel from './VehiclePlanPanel.vue'
 import { mergeDossiers, SOURCE_KEY, SOURCE_LABEL } from '../receive/mergeDossier'
 import { createVehiclePlanSchema } from '../schema'
+import { emptyQueryResult, normalizeQueryResult } from '../queryResult'
 
 export default {
   name: 'VehiclePlanIndex',
@@ -111,9 +112,7 @@ export default {
       queryParams: { billNo: '', fid: null },
       exportTable: 'all',
       exporting: false,
-      singleDossier: null,
-      batchResults: [],
-      batchSummary: { total: 0, foundCount: 0, missingCount: 0, totals: {} },
+      queryResult: emptyQueryResult(),
       loading: false,
       hasSearched: false,
       errorMsg: ''
@@ -122,11 +121,14 @@ export default {
   computed: {
     columnLabels() { return this.metaInfo.columnLabels || {} },
     tableDefs() { return this.metaInfo.tables || [] },
+    isBatchQuery() { return /[,，]/.test((this.queryParams.billNo || '').trim()) },
+    dossiers() { return this.queryResult.items },
+    primaryDossier() { return this.dossiers[0] || null },
     foundBatchItems() {
-      return this.batchResults.filter(item => item.found)
+      return this.dossiers.filter(item => item.found)
     },
     missingBatchItems() {
-      return this.batchResults.filter(item => !item.found)
+      return this.dossiers.filter(item => !item.found)
     },
     // 批量视图：所有单据合并成一份，表格首列标识来源单据
     mergedDossier() {
@@ -138,17 +140,10 @@ export default {
     sourceColumn() {
       return { key: SOURCE_KEY, label: SOURCE_LABEL }
     },
-    canExport() {
-      return this.batchResults.length
-        ? !!(this.batchSummary && this.batchSummary.foundCount > 0)
-        : !!(this.singleDossier && this.singleDossier.found)
-    },
+    canExport() { return this.queryResult.foundCount > 0 },
     modeType() { return this.isRealDb ? 'warning' : 'success' },
     modeText() { return this.isRealDb ? '真实金蝶库' : 'H2 演示库' },
-    isRealDb() {
-      if (this.batchResults.length) return !!(this.batchSummary && this.batchSummary.mode === 'kingdee')
-      return !!(this.singleDossier && this.singleDossier.meta && this.singleDossier.meta.mode === 'kingdee')
-    }
+    isRealDb() { return this.queryResult.mode === 'kingdee' }
   },
   methods: {
     handleQuery() {
@@ -159,52 +154,24 @@ export default {
       }
       this.loading = true
       this.errorMsg = ''
-      if (/[,，]/.test(billNo)) {
-        queryVehiclePlan({ billNos: billNo }).then(res => {
-          const data = (res && res.data) || {}
-          // 兼容汇总对象（新版）与裸数组（旧版后端）
-          const legacy = Array.isArray(data)
-          this.batchResults = legacy ? data : (data.items || [])
-          this.batchSummary = legacy
-            ? {
-                total: data.length,
-                foundCount: data.filter(x => x.found).length,
-                missingCount: data.filter(x => !x.found).length,
-                totals: {},
-                mode: (data[0] && data[0].meta && data[0].meta.mode) || 'demo'
-              }
-            : data
-          this.singleDossier = null
-          this.hasSearched = true
-          this.loading = false
-        }).catch(error => {
-          this.loading = false
-          this.hasSearched = true
-          this.batchResults = []
-          this.batchSummary = { total: 0, foundCount: 0, missingCount: 0, totals: {} }
-          this.singleDossier = null
-          this.errorMsg = (error && error.message) || '批量查询失败'
-        })
-        return
-      }
-      queryVehiclePlan({ billNo, fid: this.queryParams.fid || undefined }).then(res => {
-        this.batchResults = []
-        this.batchSummary = { total: 0, foundCount: 0, missingCount: 0, totals: {} }
-        this.singleDossier = (res && res.data) || null
+      this.queryResult = emptyQueryResult()
+      const params = this.isBatchQuery
+        ? { billNos: billNo }
+        : { billNo, fid: this.queryParams.fid || undefined }
+      queryVehiclePlan(params).then(res => {
+        this.queryResult = normalizeQueryResult(res)
         this.hasSearched = true
         this.loading = false
       }).catch(error => {
-        this.loading = false
+        this.queryResult = emptyQueryResult()
         this.hasSearched = true
-        this.singleDossier = null
+        this.loading = false
         this.errorMsg = (error && error.message) || '查询失败'
       })
     },
     resetQuery() {
       this.queryParams = { billNo: '', fid: null }
-      this.singleDossier = null
-      this.batchResults = []
-      this.batchSummary = { total: 0, foundCount: 0, missingCount: 0, totals: {} }
+      this.queryResult = emptyQueryResult()
       this.hasSearched = false
       this.errorMsg = ''
     },
@@ -212,14 +179,14 @@ export default {
       if (!this.canExport) return
       this.exporting = true
       const billNo = (this.queryParams.billNo || '').trim()
-      const isBatch = this.batchResults.length > 0
+      const isBatch = this.isBatchQuery
       const params = isBatch
         ? { billNos: billNo, table: this.exportTable }
         : { billNo: billNo || undefined, fid: this.queryParams.fid || undefined, table: this.exportTable }
       const request = isBatch ? exportVehiclePlanBatchExcel(params) : exportVehiclePlanExcel(params)
       const subject = isBatch
-        ? '批量' + this.batchResults.length + '单'
-        : ((this.singleDossier && this.singleDossier.billNo) || 'query')
+        ? '批量' + this.dossiers.length + '单'
+        : ((this.primaryDossier && this.primaryDossier.billNo) || 'query')
       const name = '采购车辆计划_' + subject + '_' +
         (this.exportTable === 'all' ? '全部表' : this.exportTable) + '.xlsx'
       request.then(res => {
@@ -254,15 +221,15 @@ export default {
       this.$message.success('已导出 Excel')
     },
     exportJson() {
-      const isBatch = this.batchResults.length > 0
-      const content = JSON.stringify(isBatch ? this.batchSummary : this.singleDossier, null, 2)
+      const isBatch = this.isBatchQuery
+      const content = JSON.stringify(this.queryResult, null, 2)
       const blob = new Blob([content], { type: 'application/json;charset=utf-8' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
       const subject = isBatch
-        ? '批量' + this.batchResults.length + '单'
-        : ((this.singleDossier && this.singleDossier.billNo) || 'query')
+        ? '批量' + this.dossiers.length + '单'
+        : ((this.primaryDossier && this.primaryDossier.billNo) || 'query')
       link.download = '采购车辆计划_' + subject + '.json'
       document.body.appendChild(link)
       link.click()

@@ -93,7 +93,7 @@
     />
 
     <!-- 批量查询：所有单据合并成一份结果，各表首列标识来源单据 -->
-    <template v-if="batchResults.length">
+    <template v-if="isBatchQuery && dossiers.length">
       <dossier-panel
         v-if="mergedDossier.found"
         :dossier="mergedDossier"
@@ -114,13 +114,13 @@
     </template>
 
     <el-card
-      v-if="!batchResults.length && singleDossier && singleDossier.candidates && singleDossier.candidates.length"
+      v-if="!isBatchQuery && primaryDossier && primaryDossier.candidates && primaryDossier.candidates.length"
       shadow="never"
       class="block-gap"
     >
-      <div slot="header"><i class="el-icon-search"></i> {{ singleDossier.message }}</div>
+      <div slot="header"><i class="el-icon-search"></i> {{ primaryDossier.message }}</div>
       <el-table
-        :data="singleDossier.candidates"
+        :data="primaryDossier.candidates"
         border
         size="small"
         highlight-current-row
@@ -140,8 +140,8 @@
     </el-card>
 
     <el-alert
-      v-if="!batchResults.length && singleDossier && !singleDossier.found && !(singleDossier.candidates && singleDossier.candidates.length)"
-      :title="singleDossier.message || '未查询到数据'"
+      v-if="!isBatchQuery && primaryDossier && !primaryDossier.found && !(primaryDossier.candidates && primaryDossier.candidates.length)"
+      :title="primaryDossier.message || '未查询到数据'"
       type="warning"
       show-icon
       class="block-gap"
@@ -149,8 +149,8 @@
 
     <!-- 单号查询：与批量查询使用同一个结果面板组件 -->
     <dossier-panel
-      v-if="!batchResults.length && singleDossier && singleDossier.found"
-      :dossier="singleDossier"
+      v-if="!isBatchQuery && primaryDossier && primaryDossier.found"
+      :dossier="primaryDossier"
       :table-defs="tableDefs"
       :column-labels="columnLabels"
       :relations="metaInfo.relations || []"
@@ -208,6 +208,7 @@ import { saveBlob } from '@/utils/download'
 import DossierPanel from './DossierPanel.vue'
 import { mergeDossiers, SOURCE_KEY, SOURCE_LABEL } from './mergeDossier'
 import { createReceiveSchema } from '../schema'
+import { emptyQueryResult, normalizeQueryResult } from '../queryResult'
 
 // 收货箱明细表名：修改箱号信息功能的数据来源
 const BOX_TABLE = 'tk_usp_receivingboxentry'
@@ -222,9 +223,7 @@ export default {
       exportTable: 'all',
       exporting: false,
       demoBillNos: ['CGSH-20261111-0001', 'CGSH-20261111-0002', 'CGSH-20261110-0003'],
-      singleDossier: null,
-      batchResults: [],
-      batchSummary: { total: 0, foundCount: 0, missingCount: 0, totals: {} },
+      queryResult: emptyQueryResult(),
       loading: false,
       hasSearched: false,
       errorMsg: '',
@@ -238,8 +237,14 @@ export default {
   computed: {
     columnLabels() { return this.metaInfo.columnLabels || {} },
     tableDefs() { return this.metaInfo.tables || [] },
+    isBatchQuery() { return /[,，]/.test((this.queryParams.billNo || '').trim()) },
+    dossiers() { return this.queryResult.items },
+    primaryDossier() { return this.dossiers[0] || null },
     foundBatchItems() {
-      return this.batchResults.filter(item => item.found)
+      return this.dossiers.filter(item => item.found)
+    },
+    missingBatchItems() {
+      return this.dossiers.filter(item => !item.found)
     },
     // 批量视图：所有单据合并成一份，表格首列标识来源单据
     mergedDossier() {
@@ -251,23 +256,13 @@ export default {
     sourceColumn() {
       return { key: SOURCE_KEY, label: SOURCE_LABEL }
     },
-    missingBatchItems() {
-      return this.batchResults.filter(item => !item.found)
-    },
-    canExport() {
-      return this.batchResults.length
-        ? !!(this.batchSummary && this.batchSummary.foundCount > 0)
-        : !!(this.singleDossier && this.singleDossier.found)
-    },
+    canExport() { return this.queryResult.foundCount > 0 },
     modeType() { return this.isRealDb ? 'warning' : 'success' },
     modeText() { return this.isRealDb ? '真实金蝶库' : 'H2 演示库' },
-    isRealDb() {
-      if (this.batchResults.length) return !!(this.batchSummary && this.batchSummary.mode === 'kingdee')
-      return !!(this.singleDossier && this.singleDossier.meta && this.singleDossier.meta.mode === 'kingdee')
-    },
+    isRealDb() { return this.queryResult.mode === 'kingdee' },
     // 当前展示的档案：批量模式取合并结果，单号模式取单据档案
     currentDossier() {
-      return this.batchResults.length ? this.mergedDossier : this.singleDossier
+      return this.isBatchQuery ? this.mergedDossier : this.primaryDossier
     },
     // 箱号信息行：修改箱号信息功能的数据来源
     boxRows() {
@@ -317,49 +312,22 @@ export default {
       }
       this.loading = true
       this.errorMsg = ''
-      if (/[,，]/.test(billNo)) {
-        queryReceive({ billNos: billNo }).then(res => {
-          const data = (res && res.data) || {}
-          // 兼容汇总对象（新版）与裸数组（旧版后端），避免对象被当成数组导致整页空白
-          const legacy = Array.isArray(data)
-          this.batchResults = legacy ? data : (data.items || [])
-          this.batchSummary = legacy
-            ? {
-                total: data.length,
-                foundCount: data.filter(x => x.found).length,
-                missingCount: data.filter(x => !x.found).length,
-                totals: {},
-                mode: (data[0] && data[0].meta && data[0].meta.mode) || 'demo'
-              }
-            : data
-          this.singleDossier = null
-          this.hasSearched = true
-          this.loading = false
-        }).catch(error => {
-          this.loading = false
-          this.hasSearched = true
-          this.batchResults = []
-          this.batchSummary = { total: 0, foundCount: 0, missingCount: 0, totals: {} }
-          this.singleDossier = null
-          this.errorMsg = (error && error.message) || '批量查询失败'
-        })
-        return
-      }
-      const params = {
-        billNo: billNo || undefined,
-        fid: this.queryParams.fid || undefined,
-        fuzzy: this.queryParams.fuzzy
-      }
+      this.queryResult = emptyQueryResult()
+      const params = this.isBatchQuery
+        ? { billNos: billNo }
+        : {
+            billNo: billNo || undefined,
+            fid: this.queryParams.fid || undefined,
+            fuzzy: this.queryParams.fuzzy
+          }
       queryReceive(params).then(res => {
-        this.batchResults = []
-        this.batchSummary = { total: 0, foundCount: 0, missingCount: 0, totals: {} }
-        this.singleDossier = (res && res.data) || null
+        this.queryResult = normalizeQueryResult(res)
         this.hasSearched = true
         this.loading = false
       }).catch(error => {
-        this.loading = false
+        this.queryResult = emptyQueryResult()
         this.hasSearched = true
-        this.singleDossier = null
+        this.loading = false
         this.errorMsg = (error && error.message) || '查询失败'
       })
     },
@@ -393,9 +361,7 @@ export default {
     },
     resetQuery() {
       this.queryParams = { billNo: '', fid: null, fuzzy: false }
-      this.singleDossier = null
-      this.batchResults = []
-      this.batchSummary = { total: 0, foundCount: 0, missingCount: 0, totals: {} }
+      this.queryResult = emptyQueryResult()
       this.hasSearched = false
       this.errorMsg = ''
     },
@@ -403,14 +369,14 @@ export default {
       if (!this.canExport) return
       this.exporting = true
       const billNo = (this.queryParams.billNo || '').trim()
-      const isBatch = this.batchResults.length > 0
+      const isBatch = this.isBatchQuery
       const params = isBatch
         ? { billNos: billNo, table: this.exportTable }
         : { billNo: billNo || undefined, fid: this.queryParams.fid || undefined, table: this.exportTable }
       const request = isBatch ? exportBatchReceive(params) : exportReceiveExcel(params)
       const subject = isBatch
-        ? '批量' + this.batchResults.length + '单'
-        : ((this.singleDossier && this.singleDossier.billNo) || 'query')
+        ? '批量' + this.dossiers.length + '单'
+        : ((this.primaryDossier && this.primaryDossier.billNo) || 'query')
       const name = '收货单_' + subject + '_' +
         (this.exportTable === 'all' ? '全部表' : this.exportTable) + '.xlsx'
       request.then(res => {
@@ -441,15 +407,15 @@ export default {
       })
     },
     exportJson() {
-      const isBatch = this.batchResults.length > 0
-      const content = JSON.stringify(isBatch ? this.batchSummary : this.singleDossier, null, 2)
+      const isBatch = this.isBatchQuery
+      const content = JSON.stringify(this.queryResult, null, 2)
       const blob = new Blob([content], { type: 'application/json;charset=utf-8' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
       const subject = isBatch
-        ? '批量' + this.batchResults.length + '单'
-        : ((this.singleDossier && this.singleDossier.billNo) || 'query')
+        ? '批量' + this.dossiers.length + '单'
+        : ((this.primaryDossier && this.primaryDossier.billNo) || 'query')
       link.download = '收货单_' + subject + '.json'
       document.body.appendChild(link)
       link.click()

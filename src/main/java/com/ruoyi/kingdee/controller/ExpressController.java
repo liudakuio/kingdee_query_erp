@@ -7,6 +7,7 @@ import com.ruoyi.kingdee.service.ExpressExcelService;
 import com.ruoyi.kingdee.service.ExpressService;
 import com.ruoyi.kingdee.util.BillNos;
 import com.ruoyi.kingdee.util.ExcelResponseWriter;
+import com.ruoyi.kingdee.vo.BatchResultVO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,7 +38,7 @@ public class ExpressController {
         if (batchNos != null) {
             return AjaxResult.success(service.queryBatch(batchNos));
         }
-        return AjaxResult.success(service.query(query));
+        return AjaxResult.success(BatchResultVO.fromSingle(service.query(query)));
     }
 
     /** 导出 Excel：table 留空或 all 时导出全部表，每张一个工作表。 */

@@ -10,6 +10,7 @@ import com.ruoyi.kingdee.service.ExcelExportService;
 import com.ruoyi.kingdee.service.PurReceiveService;
 import com.ruoyi.kingdee.util.BillNos;
 import com.ruoyi.kingdee.util.ExcelResponseWriter;
+import com.ruoyi.kingdee.vo.BatchResultVO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,7 +56,7 @@ public class PurReceiveController {
         if (batchNos != null) {
             return AjaxResult.success(service.queryBatch(batchNos));
         }
-        return AjaxResult.success(service.query(query));
+        return AjaxResult.success(BatchResultVO.fromSingle(service.query(query)));
     }
 
     /**

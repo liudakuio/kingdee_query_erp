@@ -32,20 +32,22 @@ class PurReceiveIntegrationTest {
     void queryShouldReturnFullLinkedDossier() throws Exception {
         mockMvc.perform(get("/kingdee/receive/query").param("billNo", "CGSH-20261111-0001"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.found").value(true))
-                .andExpect(jsonPath("$.data.billNo").value("CGSH-20261111-0001"))
-                .andExpect(jsonPath("$.data.fid").value("1001"))
-                .andExpect(jsonPath("$.data.tables.t_im_purrecbill.count").value(1))
-                .andExpect(jsonPath("$.data.tables.t_im_purrecbillentry.count").value(2))
-                .andExpect(jsonPath("$.data.tables.tk_usp_receivingboxentry.count").value(4))
-                .andExpect(jsonPath("$.data.tables.tk_usp_cgentryattachment.count").value(4))
-                .andExpect(jsonPath("$.data.summary.entryCount").value(2))
-                .andExpect(jsonPath("$.data.summary.boxCount").value(4))
-                .andExpect(jsonPath("$.data.summary.fileCount").value(4))
-                .andExpect(jsonPath("$.data.entries.length()").value(2))
-                .andExpect(jsonPath("$.data.entries[0].boxes.length()").value(3))
-                .andExpect(jsonPath("$.data.entries[0].attachList.length()").value(2))
-                .andExpect(jsonPath("$.data.entries[0].attachList[0].files.length()").value(2));
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.foundCount").value(1))
+                .andExpect(jsonPath("$.data.items[0].found").value(true))
+                .andExpect(jsonPath("$.data.items[0].billNo").value("CGSH-20261111-0001"))
+                .andExpect(jsonPath("$.data.items[0].fid").value("1001"))
+                .andExpect(jsonPath("$.data.items[0].tables.t_im_purrecbill.count").value(1))
+                .andExpect(jsonPath("$.data.items[0].tables.t_im_purrecbillentry.count").value(2))
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_receivingboxentry.count").value(4))
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_cgentryattachment.count").value(4))
+                .andExpect(jsonPath("$.data.items[0].summary.entryCount").value(2))
+                .andExpect(jsonPath("$.data.items[0].summary.boxCount").value(4))
+                .andExpect(jsonPath("$.data.items[0].summary.fileCount").value(4))
+                .andExpect(jsonPath("$.data.items[0].entries.length()").value(2))
+                .andExpect(jsonPath("$.data.items[0].entries[0].boxes.length()").value(3))
+                .andExpect(jsonPath("$.data.items[0].entries[0].attachList.length()").value(2))
+                .andExpect(jsonPath("$.data.items[0].entries[0].attachList[0].files.length()").value(2));
     }
 
     @Test
@@ -53,15 +55,15 @@ class PurReceiveIntegrationTest {
         // 除主表与明细表使用精简白名单外，其余表按 ER 图展示全部字段
         mockMvc.perform(get("/kingdee/receive/query").param("billNo", "CGSH-20261111-0001"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.tables.t_im_purrecbill.columns.length()").value(15))
-                .andExpect(jsonPath("$.data.tables.t_im_purrecbillentry.columns.length()").value(20))
-                .andExpect(jsonPath("$.data.tables.tk_usp_receivingboxentry.columns.length()").value(9))
-                .andExpect(jsonPath("$.data.tables.tk_usp_cgshentryattach.columns.length()").value(11))
-                .andExpect(jsonPath("$.data.tables.tk_usp_cgentryattachment.columns.length()").value(3))
-                .andExpect(jsonPath("$.data.tables.t_im_purrecbillentry_r.columns.length()").value(62))
-                .andExpect(jsonPath("$.data.tables.tk_usp_receivingboxentry.rows[0].fk_usp_sendboxno")
+                .andExpect(jsonPath("$.data.items[0].tables.t_im_purrecbill.columns.length()").value(15))
+                .andExpect(jsonPath("$.data.items[0].tables.t_im_purrecbillentry.columns.length()").value(20))
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_receivingboxentry.columns.length()").value(9))
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_cgshentryattach.columns.length()").value(11))
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_cgentryattachment.columns.length()").value(3))
+                .andExpect(jsonPath("$.data.items[0].tables.t_im_purrecbillentry_r.columns.length()").value(62))
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_receivingboxentry.rows[0].fk_usp_sendboxno")
                         .value("BOX-0001"))
-                .andExpect(jsonPath("$.data.tables.tk_usp_cgshentryattach.rows[0].fk_usp_attachname")
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_cgshentryattach.rows[0].fk_usp_attachname")
                         .value("材质证明书"));
     }
 
@@ -69,19 +71,19 @@ class PurReceiveIntegrationTest {
     void queryByFidShouldWorkAndEmptyChildTablesShouldBeHandled() throws Exception {
         mockMvc.perform(get("/kingdee/receive/query").param("fid", "1003"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.found").value(true))
-                .andExpect(jsonPath("$.data.billNo").value("CGSH-20261110-0003"))
-                .andExpect(jsonPath("$.data.summary.boxCount").value(0))
-                .andExpect(jsonPath("$.data.summary.attachCount").value(0))
-                .andExpect(jsonPath("$.data.tables.tk_usp_receivingboxentry.count").value(0));
+                .andExpect(jsonPath("$.data.items[0].found").value(true))
+                .andExpect(jsonPath("$.data.items[0].billNo").value("CGSH-20261110-0003"))
+                .andExpect(jsonPath("$.data.items[0].summary.boxCount").value(0))
+                .andExpect(jsonPath("$.data.items[0].summary.attachCount").value(0))
+                .andExpect(jsonPath("$.data.items[0].tables.tk_usp_receivingboxentry.count").value(0));
     }
 
     @Test
     void missingBillShouldReturnFuzzyCandidates() throws Exception {
         mockMvc.perform(get("/kingdee/receive/query").param("billNo", "CGSH-20261111-000"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.found").value(false))
-                .andExpect(jsonPath("$.data.candidates.length()").value(2));
+                .andExpect(jsonPath("$.data.items[0].found").value(false))
+                .andExpect(jsonPath("$.data.items[0].candidates.length()").value(2));
     }
 
     @Test

@@ -27,22 +27,25 @@ class ApiContractCompatibilityTest {
     void foundDossierShouldKeepBusinessFieldNames() throws Exception {
         mockMvc.perform(get("/kingdee/receive/query").param("billNo", "CGSH-20261111-0001"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.found").value(true))
-                .andExpect(jsonPath("$.data.ambiguous").value(false))
-                .andExpect(jsonPath("$.data.candidates").isArray())
-                .andExpect(jsonPath("$.data.billNo").value("CGSH-20261111-0001"))
-                .andExpect(jsonPath("$.data.fid").value("1001"))
-                .andExpect(jsonPath("$.data.bill").exists())
-                .andExpect(jsonPath("$.data.tables").exists())
-                .andExpect(jsonPath("$.data.entries").isArray())
-                .andExpect(jsonPath("$.data.summary.entryCount").value(2))
-                .andExpect(jsonPath("$.data.warnings").isArray())
-                .andExpect(jsonPath("$.data.meta.queriedAt").exists())
-                .andExpect(jsonPath("$.data.meta.elapsedMs").exists())
-                .andExpect(jsonPath("$.data.meta.mode").value("demo"))
-                .andExpect(jsonPath("$.data.meta.tableCount").value(13))
-                .andExpect(jsonPath("$.data.message").doesNotExist())
-                .andExpect(jsonPath("$.data.error").doesNotExist());
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.foundCount").value(1))
+                .andExpect(jsonPath("$.data.items.length()").value(1))
+                .andExpect(jsonPath("$.data.items[0].found").value(true))
+                .andExpect(jsonPath("$.data.items[0].ambiguous").value(false))
+                .andExpect(jsonPath("$.data.items[0].candidates").isArray())
+                .andExpect(jsonPath("$.data.items[0].billNo").value("CGSH-20261111-0001"))
+                .andExpect(jsonPath("$.data.items[0].fid").value("1001"))
+                .andExpect(jsonPath("$.data.items[0].bill").exists())
+                .andExpect(jsonPath("$.data.items[0].tables").exists())
+                .andExpect(jsonPath("$.data.items[0].entries").isArray())
+                .andExpect(jsonPath("$.data.items[0].summary.entryCount").value(2))
+                .andExpect(jsonPath("$.data.items[0].warnings").isArray())
+                .andExpect(jsonPath("$.data.items[0].meta.queriedAt").exists())
+                .andExpect(jsonPath("$.data.items[0].meta.elapsedMs").exists())
+                .andExpect(jsonPath("$.data.items[0].meta.mode").value("demo"))
+                .andExpect(jsonPath("$.data.items[0].meta.tableCount").value(13))
+                .andExpect(jsonPath("$.data.items[0].message").doesNotExist())
+                .andExpect(jsonPath("$.data.items[0].error").doesNotExist());
     }
 
     @Test
@@ -50,14 +53,16 @@ class ApiContractCompatibilityTest {
         mockMvc.perform(get("/kingdee/receive/query")
                         .param("billNo", "CGSH-20261111-000").param("fuzzy", "true"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.found").value(false))
-                .andExpect(jsonPath("$.data.candidates.length()").value(2))
-                .andExpect(jsonPath("$.data.message").exists())
-                .andExpect(jsonPath("$.data.billNo").doesNotExist())
-                .andExpect(jsonPath("$.data.bill").doesNotExist())
-                .andExpect(jsonPath("$.data.tables").doesNotExist())
-                .andExpect(jsonPath("$.data.entries").doesNotExist())
-                .andExpect(jsonPath("$.data.summary").doesNotExist());
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.foundCount").value(0))
+                .andExpect(jsonPath("$.data.items[0].found").value(false))
+                .andExpect(jsonPath("$.data.items[0].candidates.length()").value(2))
+                .andExpect(jsonPath("$.data.items[0].message").exists())
+                .andExpect(jsonPath("$.data.items[0].billNo").doesNotExist())
+                .andExpect(jsonPath("$.data.items[0].bill").doesNotExist())
+                .andExpect(jsonPath("$.data.items[0].tables").doesNotExist())
+                .andExpect(jsonPath("$.data.items[0].entries").doesNotExist())
+                .andExpect(jsonPath("$.data.items[0].summary").doesNotExist());
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.ruoyi.kingdee.vo;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import lombok.Data;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -29,4 +30,27 @@ public class BatchResultVO {
 
     /** 每个单号对应的档案结果。 */
     private List<DossierResultVO> items;
+
+    /** 把单档案查询包装成统一批次响应。 */
+    public static BatchResultVO fromSingle(DossierResultVO dossier) {
+        BatchResultVO batch = new BatchResultVO();
+        if (dossier == null) {
+            batch.setTotal(0);
+            batch.setFoundCount(0);
+            batch.setMissingCount(0);
+            batch.setTotals(new BatchTotalsVO());
+            batch.setMode("demo");
+            batch.setItems(Collections.emptyList());
+            return batch;
+        }
+        int found = dossier.isFound() ? 1 : 0;
+        batch.setTotal(1);
+        batch.setFoundCount(found);
+        batch.setMissingCount(1 - found);
+        batch.setTotals(dossier.toBatchTotals());
+        batch.setMode(dossier.getMeta() == null || dossier.getMeta().getMode() == null
+                ? "demo" : dossier.getMeta().getMode());
+        batch.setItems(Collections.singletonList(dossier));
+        return batch;
+    }
 }

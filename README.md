@@ -70,13 +70,31 @@ npm run serve        # http://localhost:8081 ，已代理 /kingdee → http://lo
 
 | 方法 | 地址 | 说明 |
 | --- | --- | --- |
-| GET | `/kingdee/receive/query?billNo=xxx` | 精确查询单号，返回整张单据 13 张表关联数据 |
+| GET | `/kingdee/receive/query?billNo=xxx` | 精确查询单号，返回统一查询结果（items 中 1 个档案） |
 | GET | `/kingdee/receive/query?fid=1001` | 按主表内码精确查询（同号多单时前端让用户选择内码） |
 | GET | `/kingdee/receive/query?billNo=xxx&fuzzy=true` | 只返回模糊匹配的单据候选列表 |
+| GET | `/kingdee/receive/query?billNos=a,b` | 批量查询，返回统一查询结果（items 中多个档案） |
 | GET | `/kingdee/receive/list?billNo=xxx` | 单号联想（输入时自动补全） |
 | GET | `/kingdee/template/download?key=receiveBoxNo` | 下载 Excel 模板（当前：修改收货通知单箱号信息模板） |
 
-响应体：`{ "code": 200, "msg": "查询成功", "data": { found, billNo, fid, bill, tables, entries, summary, warnings, meta } }`。
+单查与批量返回完全相同的结构：
+
+```json
+{
+  "code": 200,
+  "msg": "查询成功",
+  "data": {
+    "total": 1,
+    "foundCount": 1,
+    "missingCount": 0,
+    "totals": {},
+    "mode": "demo",
+    "items": []
+  }
+}
+```
+
+`items` 中每项都是档案对象，含 `{found, billNo, fid, bill, tables, entries, summary, warnings, meta}`；单查固定 1 项，批量为多个单号的结果。
 `tables` 为 13 个表分区，每个分区含 `{label, joinKey, count, columns, rows}`；`entries` 中每行含 `{row, ext, boxes, attachList, stats}`。
 
 ## 切换到真实金蝶数据库

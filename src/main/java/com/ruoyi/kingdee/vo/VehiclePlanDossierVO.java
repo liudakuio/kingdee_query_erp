@@ -26,4 +26,16 @@ public class VehiclePlanDossierVO extends DossierResultVO {
 
     /** 档案汇总。 */
     private VehiclePlanSummaryVO summary;
+
+    @Override
+    public BatchTotalsVO toBatchTotals() {
+        if (summary == null) {
+            return super.toBatchTotals();
+        }
+        BatchTotalsVO totals = new BatchTotalsVO();
+        totals.setEntryCount(summary.getEntryCount());
+        totals.setBoxCount(summary.getBoxCount());
+        totals.setVehicleCount(Long.valueOf(summary.getVehicleCount()));
+        return totals;
+    }
 }

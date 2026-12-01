@@ -49,4 +49,9 @@ public class DossierResultVO {
 
     /** 批量查询中单项失败标记；正常项缺失该字段。 */
     private Boolean error;
+
+    /** 单查包装为批次响应时使用的统计映射；无专属统计的模块返回空值。 */
+    public BatchTotalsVO toBatchTotals() {
+        return new BatchTotalsVO();
+    }
 }
