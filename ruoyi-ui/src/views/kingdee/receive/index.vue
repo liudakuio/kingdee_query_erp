@@ -24,7 +24,7 @@
           <el-input
               v-model="queryParams.receiveNoticeBillNo"
               clearable
-              placeholder="请输入单据编号"
+              placeholder="请输入收货通知单号，多个单号用逗号分隔"
               style="width: 320px"
               @keyup.enter.native="handleQuery"
           />

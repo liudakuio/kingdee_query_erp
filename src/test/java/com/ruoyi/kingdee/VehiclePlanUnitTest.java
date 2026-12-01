@@ -8,6 +8,7 @@ import com.ruoyi.kingdee.domain.ContainerEntry;
 import com.ruoyi.kingdee.domain.Subentryentity;
 import com.ruoyi.kingdee.domain.VehicleEntry;
 import com.ruoyi.kingdee.domain.VehiclePlan;
+import com.ruoyi.kingdee.mapper.receivenotice.ReceivenoticeMapper;
 import com.ruoyi.kingdee.mapper.vehicleplan.VehiclePlanMapper;
 import com.ruoyi.kingdee.service.VehiclePlanService;
 import com.ruoyi.kingdee.util.BillNos;
@@ -45,7 +46,7 @@ class VehiclePlanUnitTest {
         when(environment.getActiveProfiles()).thenReturn(new String[0]);
         KingdeeProperties properties = new KingdeeProperties();
         properties.setMaxBatchBills(20);
-        service = new VehiclePlanService(mapper, properties, environment);
+        service = new VehiclePlanService(mapper, properties, environment, mock(ReceivenoticeMapper.class));
         mockPage(mapper, Collections.<VehiclePlan>emptyList());
     }
 
@@ -63,6 +64,13 @@ class VehiclePlanUnitTest {
     void billNosShouldSplitTrimAndDeduplicate() {
         List<String> numbers = BillNos.parse(" A-001, B-002，A-001 ,, ");
         assertEquals(Arrays.asList("A-001", "B-002"), numbers);
+    }
+
+    @Test
+    void addBillNosShouldMergeTrimAndDeduplicate() {
+        List<String> numbers = BillNos.addBillNos(
+                Arrays.asList("A-001", "B-002"), " C-003，A-001 ");
+        assertEquals(Arrays.asList("A-001", "B-002", "C-003"), numbers);
     }
 
     @Test

@@ -99,12 +99,17 @@ public class PurReceiveService {
     private List<String> resolveBillNos(PurReceiveQuery query, List<String> warnings) {
         LinkedHashSet<String> billNos = new LinkedHashSet<>();
 
-        String receiveNoticeBillNo = QuerySupport.trimToNull(query.getReceiveNoticeBillNo());
-        if (receiveNoticeBillNo != null) {
-            for (String noticeNo : BillNos.parse(receiveNoticeBillNo)) {
-                List<PurRecBill> rows = QuerySupport.safe(PurReceiveSchema.BILL, () -> receiveNoticeMapper.selectPurRecBillByFbillno(noticeNo), warnings, log);
+        String noticeNoText = QuerySupport.trimToNull(query.getReceiveNoticeBillNo());
+        if (noticeNoText != null) {
+            List<String> noticeNos = BillNos.parse(noticeNoText);
+            if (!noticeNos.isEmpty()) {
+                for (String noticeNo : noticeNos) {
+                    BillNos.validate(noticeNo);
+                }
+                List<PurRecBill> rows = QuerySupport.safe(PurReceiveSchema.BILL,
+                        () -> receiveNoticeMapper.selectPurRecBillByFbillno(noticeNos), warnings, log);
                 if (rows.isEmpty()) {
-                    warnings.add("未找到收货通知单号 " + noticeNo + " 对应的采购收货单");
+                    warnings.add("未找到收货通知单号 " + String.join(",", noticeNos) + " 对应的采购收货单");
                 }
                 for (PurRecBill row : rows) {
                     String mappedNo = QuerySupport.trimToNull(row.getFbillno());

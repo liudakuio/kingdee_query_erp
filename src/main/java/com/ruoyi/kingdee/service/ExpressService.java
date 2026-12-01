@@ -5,11 +5,9 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ruoyi.kingdee.config.KingdeeProperties;
 import com.ruoyi.kingdee.constant.ExpressSchema;
+import com.ruoyi.kingdee.domain.*;
 import com.ruoyi.kingdee.dto.BillQuery;
-import com.ruoyi.kingdee.domain.ContainerEntry;
-import com.ruoyi.kingdee.domain.Express;
-import com.ruoyi.kingdee.domain.ExpressTc;
-import com.ruoyi.kingdee.domain.Subentryentity;
+import com.ruoyi.kingdee.mapper.receivenotice.ReceivenoticeMapper;
 import com.ruoyi.kingdee.mapper.vehicleplan.ExpressMapper;
 import com.ruoyi.kingdee.mapper.vehicleplan.VehiclePlanMapper;
 import com.ruoyi.kingdee.service.support.BatchAssembler;
@@ -52,13 +50,15 @@ public class ExpressService {
 
     private final ExpressMapper expressMapper;
     private final VehiclePlanMapper sharedMapper;
+    private final ReceivenoticeMapper receivenoticeMapper;
     private final KingdeeProperties properties;
     private final Environment environment;
 
     public ExpressService(ExpressMapper expressMapper, VehiclePlanMapper sharedMapper,
-                          KingdeeProperties properties, Environment environment) {
+                          KingdeeProperties properties, Environment environment,ReceivenoticeMapper receivenoticeMapper) {
         this.expressMapper = expressMapper;
         this.sharedMapper = sharedMapper;
+        this.receivenoticeMapper = receivenoticeMapper;
         this.properties = properties;
         this.environment = environment;
     }
@@ -66,8 +66,12 @@ public class ExpressService {
     /**
      * 统一查询入口：前端原样传入单号，后端负责拆分与单/批量路由。
      */
-    public BatchResultVO queryByCondition(BillQuery query) {
-        List<String> billNos = resolveBillNos(query);
+    public BatchResultVO queryByCondition(String billNo, String receiveNoticeBillNo) {
+        List<String> billNos = resolveNoticeBillNos(receiveNoticeBillNo);
+        billNos = BillNos.addBillNos(billNos, billNo);
+        if (billNos.isEmpty()) {
+            throw new IllegalArgumentException("请输入采购物流单号或者收货通知单号");
+        }
         return queryBatch(String.join(",", billNos));
     }
 
@@ -75,15 +79,41 @@ public class ExpressService {
      * 供导出复用：把查询条件解析成单号列表。
      */
     public List<String> resolveBillNos(BillQuery query) {
+        List<String> billNos = resolveNoticeBillNos(query.getReceiveNoticeBillNo());
+
         String batchNos = query.batchNos();
         if (batchNos == null) {
-            String billNo = QuerySupport.trimToNull(query.getBillNo());
-            if (billNo == null) {
-                throw new IllegalArgumentException("请输入采购物流单号");
-            }
-            batchNos = billNo;
+            batchNos = QuerySupport.trimToNull(query.getBillNo());
         }
-        return BillNos.parse(batchNos);
+        billNos = BillNos.addBillNos(billNos, batchNos);
+        if (billNos.isEmpty()) {
+            throw new IllegalArgumentException("请输入采购物流单号或者收货通知单号");
+        }
+        return billNos;
+    }
+
+    private List<String> resolveNoticeBillNos(String receiveNoticeBillNo) {
+        List<String> billNos = new ArrayList<String>();
+        String noticeNoText = QuerySupport.trimToNull(receiveNoticeBillNo);
+        if (noticeNoText == null) {
+            return billNos;
+        }
+
+        List<String> noticeNos = BillNos.parse(noticeNoText);
+        if (noticeNos.isEmpty()) {
+            return billNos;
+        }
+        for (String noticeNo : noticeNos) {
+            BillNos.validate(noticeNo);
+        }
+        List<Express> rows = receivenoticeMapper.selectExpressByFbillno(noticeNos);
+        for (Express row : rows) {
+            String mappedNo = QuerySupport.trimToNull(row.getFbillno());
+            if (mappedNo != null) {
+                billNos.add(mappedNo);
+            }
+        }
+        return billNos;
     }
 
     /**

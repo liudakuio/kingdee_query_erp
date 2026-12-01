@@ -6,10 +6,7 @@ import com.ruoyi.kingdee.service.ExcelExportResult;
 import com.ruoyi.kingdee.service.ExpressExcelService;
 import com.ruoyi.kingdee.service.ExpressService;
 import com.ruoyi.kingdee.util.ExcelResponseWriter;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -31,8 +28,9 @@ public class ExpressController {
 
     /** 主查询：前端原样传入单号，后端统一拆分并路由单查或批量。 */
     @GetMapping("/query")
-    public AjaxResult query(@ModelAttribute BillQuery query) {
-        return AjaxResult.success(service.queryByCondition(query));
+    public AjaxResult query(@RequestParam("billNo") String billNo,
+                            @RequestParam("receiveNoticeBillNo") String receiveNoticeBillNo) {
+        return AjaxResult.success(service.queryByCondition(billNo, receiveNoticeBillNo));
     }
 
     /** 导出 Excel：table 留空或 all 时导出全部表，每张一个工作表。 */

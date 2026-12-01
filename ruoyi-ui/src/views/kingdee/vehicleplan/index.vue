@@ -23,7 +23,7 @@
           <el-input
               v-model="queryParams.receiveNoticeBillNo"
               clearable
-              placeholder="请输入单据编号"
+              placeholder="请输入收货通知单号，多个单号用逗号分隔"
               style="width: 320px"
               @keyup.enter.native="handleQuery"
           />
@@ -193,7 +193,7 @@ export default {
       })
     },
     resetQuery() {
-      this.queryParams = {billNo: ''}
+      this.queryParams = {receiveNoticeBillNo: '', billNo: ''}
       this.queryResult = emptyQueryResult()
       this.hasSearched = false
       this.errorMsg = ''
@@ -202,7 +202,8 @@ export default {
       if (!this.canExport) return
       this.exporting = true
       const billNo = (this.queryParams.billNo || '').trim()
-      const params = {billNo, table: this.exportTable}
+      const receiveNoticeBillNo = (this.queryParams.receiveNoticeBillNo || '').trim()
+      const params = {billNo, receiveNoticeBillNo, table: this.exportTable}
       const request = exportVehiclePlanExcel(params)
       const isBatch = this.dossiers.length > 1
       const subject = isBatch

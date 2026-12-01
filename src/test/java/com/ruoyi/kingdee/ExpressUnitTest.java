@@ -7,6 +7,7 @@ import com.ruoyi.kingdee.config.KingdeeProperties;
 import com.ruoyi.kingdee.domain.ContainerEntry;
 import com.ruoyi.kingdee.domain.Express;
 import com.ruoyi.kingdee.domain.Subentryentity;
+import com.ruoyi.kingdee.mapper.receivenotice.ReceivenoticeMapper;
 import com.ruoyi.kingdee.mapper.vehicleplan.ExpressMapper;
 import com.ruoyi.kingdee.mapper.vehicleplan.VehiclePlanMapper;
 import com.ruoyi.kingdee.service.ExpressService;
@@ -48,7 +49,8 @@ class ExpressUnitTest {
         when(environment.getActiveProfiles()).thenReturn(new String[0]);
         KingdeeProperties properties = new KingdeeProperties();
         properties.setMaxBatchBills(20);
-        service = new ExpressService(expressMapper, sharedMapper, properties, environment);
+        service = new ExpressService(expressMapper, sharedMapper, properties, environment,
+                mock(ReceivenoticeMapper.class));
         mockPage(expressMapper, Collections.<Express>emptyList());
     }
 

@@ -14,6 +14,9 @@ public class BillQuery {
     /** 单据编号，可包含中英文逗号分隔的多个单号。 */
     private String billNo;
 
+    /** 收货通知单号，可包含中英文逗号分隔的多个单号。 */
+    private String receiveNoticeBillNo;
+
     /** 指定导出的表名，留空或 all 表示全部表。 */
     private String table;
 

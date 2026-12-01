@@ -38,7 +38,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * 采购车辆计划查询：按 fid（主表 → 物料信息/车辆明细 → 箱件信息）逐层查询并组装档案。
@@ -67,8 +66,11 @@ public class VehiclePlanService {
      * 统一查询入口：前端原样传入单号，后端负责拆分与单/批量路由。
      */
     public BatchResultVO queryByCondition(String billNo, String receiveNoticeBillNo) {
-        List<String> billNos = receivenoticeMapper.selectVehiclePlanByFbillno(receiveNoticeBillNo).stream().map(VehiclePlan::getFbillno).collect(Collectors.toList());
+        List<String> billNos = resolveNoticeBillNos(receiveNoticeBillNo);
         billNos = BillNos.addBillNos(billNos, billNo);
+        if (billNos.isEmpty()) {
+            throw new IllegalArgumentException("请输入采购车辆计划单号或者收货通知单号");
+        }
         return queryBatch(String.join(",", billNos));
     }
 
@@ -76,15 +78,41 @@ public class VehiclePlanService {
      * 供导出复用：把查询条件解析成单号列表。
      */
     public List<String> resolveBillNos(BillQuery query) {
+        List<String> billNos = resolveNoticeBillNos(query.getReceiveNoticeBillNo());
+
         String batchNos = query.batchNos();
         if (batchNos == null) {
-            String billNo = QuerySupport.trimToNull(query.getBillNo());
-            if (billNo == null) {
-                throw new IllegalArgumentException("请输入采购车辆计划单号");
-            }
-            batchNos = billNo;
+            batchNos = QuerySupport.trimToNull(query.getBillNo());
         }
-        return BillNos.parse(batchNos);
+        billNos = BillNos.addBillNos(billNos, batchNos);
+        if (billNos.isEmpty()) {
+            throw new IllegalArgumentException("请输入采购车辆计划单号或者收货通知单号");
+        }
+        return billNos;
+    }
+
+    private List<String> resolveNoticeBillNos(String receiveNoticeBillNo) {
+        List<String> billNos = new ArrayList<String>();
+        String noticeNoText = QuerySupport.trimToNull(receiveNoticeBillNo);
+        if (noticeNoText == null) {
+            return billNos;
+        }
+
+        List<String> noticeNos = BillNos.parse(noticeNoText);
+        if (noticeNos.isEmpty()) {
+            return billNos;
+        }
+        for (String noticeNo : noticeNos) {
+            BillNos.validate(noticeNo);
+        }
+        List<VehiclePlan> rows = receivenoticeMapper.selectVehiclePlanByFbillno(noticeNos);
+        for (VehiclePlan row : rows) {
+            String mappedNo = QuerySupport.trimToNull(row.getFbillno());
+            if (mappedNo != null) {
+                billNos.add(mappedNo);
+            }
+        }
+        return billNos;
     }
 
     /**
