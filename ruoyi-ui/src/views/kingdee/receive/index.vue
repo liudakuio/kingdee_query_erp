@@ -11,26 +11,14 @@
     <el-card shadow="never" class="search-card">
       <el-form :inline="true" :model="queryParams" label-width="110px" @submit.native.prevent>
         <el-form-item label="采购收货单号">
-          <el-autocomplete
+          <el-input
             v-model="queryParams.billNo"
-            :fetch-suggestions="querySearch"
-            :trigger-on-focus="false"
             clearable
             placeholder="请输入单据编号，多个单号用逗号分隔"
             style="width: 320px"
-            @select="onSuggestSelect"
             @input="onBillNoInput"
             @keyup.enter.native="handleQuery"
-          >
-            <template slot-scope="{ item }">
-              <div class="suggest-row">
-                <span>{{ item.value }}</span><span class="suggest-fid">{{ item.label }}</span>
-              </div>
-            </template>
-          </el-autocomplete>
-        </el-form-item>
-        <el-form-item label="模糊查询">
-          <el-switch v-model="queryParams.fuzzy" active-text="开" inactive-text="关" />
+          />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" icon="el-icon-search" :loading="loading" @click="handleQuery">查询</el-button>
@@ -202,7 +190,7 @@
 </template>
 
 <script>
-import { listReceiveBills, queryReceive, exportReceiveExcel, exportBatchReceive, fixBoxNo } from '@/api/kingdee/receive'
+import { queryReceive, exportReceiveExcel, exportBatchReceive, fixBoxNo } from '@/api/kingdee/receive'
 import { downloadExcelTemplate } from '@/api/kingdee/template'
 import { saveBlob } from '@/utils/download'
 import DossierPanel from './DossierPanel.vue'
@@ -219,7 +207,7 @@ export default {
   data() {
     return {
       metaInfo: createReceiveSchema(),
-      queryParams: { billNo: '', fid: null, fuzzy: false },
+      queryParams: { billNo: '', fid: null },
       exportTable: 'all',
       exporting: false,
       demoBillNos: ['CGSH-20261111-0001', 'CGSH-20261111-0002', 'CGSH-20261110-0003'],
@@ -317,8 +305,7 @@ export default {
         ? { billNos: billNo }
         : {
             billNo: billNo || undefined,
-            fid: this.queryParams.fid || undefined,
-            fuzzy: this.queryParams.fuzzy
+            fid: this.queryParams.fid || undefined
           }
       queryReceive(params).then(res => {
         this.queryResult = normalizeQueryResult(res)
@@ -331,36 +318,21 @@ export default {
         this.errorMsg = (error && error.message) || '查询失败'
       })
     },
-    querySearch(keyword, callback) {
-      if (!keyword || !keyword.trim() || /[,，]/.test(keyword)) { callback([]); return }
-      listReceiveBills(keyword.trim()).then(res => {
-        const rows = (res && res.data) || []
-        callback(rows.map(row => ({ value: row.billNo, fid: row.fid, label: row.label })))
-      }).catch(() => callback([]))
-    },
-    onSuggestSelect(item) {
-      this.queryParams.billNo = item.value
-      this.queryParams.fid = item.fid
-      this.queryParams.fuzzy = false
-      this.handleQuery()
-    },
     onBillNoInput() {
       this.queryParams.fid = null
     },
     chooseCandidate(row) {
       this.queryParams.billNo = row.billNo
       this.queryParams.fid = row.fid
-      this.queryParams.fuzzy = false
       this.handleQuery()
     },
     useDemoBill(no) {
       this.queryParams.billNo = no
       this.queryParams.fid = null
-      this.queryParams.fuzzy = false
       this.handleQuery()
     },
     resetQuery() {
-      this.queryParams = { billNo: '', fid: null, fuzzy: false }
+      this.queryParams = { billNo: '', fid: null }
       this.queryResult = emptyQueryResult()
       this.hasSearched = false
       this.errorMsg = ''
@@ -437,8 +409,6 @@ export default {
 .demo-line { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #7a869a; border-top: 1px dashed #e8edf3; padding-top: 10px; }
 .demo-link { font-size: 12px; }
 .demo-hint { color: #a8b0bf; }
-.suggest-row { display: flex; justify-content: space-between; align-items: center; }
-.suggest-fid { color: #a8b0bf; font-size: 11px; margin-left: 12px; }
 .empty-block { margin-top: 18px; background: #fff; border-radius: 8px; padding: 40px 0; }
 .clickable-table { cursor: pointer; }
 .inner-tip { margin-bottom: 12px; }

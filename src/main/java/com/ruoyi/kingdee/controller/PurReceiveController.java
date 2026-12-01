@@ -40,15 +40,9 @@ public class PurReceiveController {
         this.objectMapper = objectMapper;
     }
 
-    /** 单号联想 / 模糊匹配候选单据。 */
-    @GetMapping("/list")
-    public AjaxResult list(@ModelAttribute PurReceiveQuery query) {
-        return AjaxResult.success(service.suggest(query.getBillNo()));
-    }
-
     /**
      * 主查询：单号/内码查整张收货单；billNos 或逗号分隔的 billNo 走批量查询。
-     * fid 用于从重复单号候选中精确选择；fuzzy=true 时只返回候选单据列表。
+     * fid 用于从重复单号候选中精确选择。
      */
     @GetMapping("/query")
     public AjaxResult query(@ModelAttribute PurReceiveQuery query) {

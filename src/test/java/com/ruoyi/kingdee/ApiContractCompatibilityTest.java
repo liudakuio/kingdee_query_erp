@@ -49,23 +49,6 @@ class ApiContractCompatibilityTest {
     }
 
     @Test
-    void fuzzyQueryShouldOmitFullDossierFields() throws Exception {
-        mockMvc.perform(get("/kingdee/receive/query")
-                        .param("billNo", "CGSH-20261111-000").param("fuzzy", "true"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.total").value(1))
-                .andExpect(jsonPath("$.data.foundCount").value(0))
-                .andExpect(jsonPath("$.data.items[0].found").value(false))
-                .andExpect(jsonPath("$.data.items[0].candidates.length()").value(2))
-                .andExpect(jsonPath("$.data.items[0].message").exists())
-                .andExpect(jsonPath("$.data.items[0].billNo").doesNotExist())
-                .andExpect(jsonPath("$.data.items[0].bill").doesNotExist())
-                .andExpect(jsonPath("$.data.items[0].tables").doesNotExist())
-                .andExpect(jsonPath("$.data.items[0].entries").doesNotExist())
-                .andExpect(jsonPath("$.data.items[0].summary").doesNotExist());
-    }
-
-    @Test
     void batchItemShouldKeepErrorFieldOnlyOnFailure() throws Exception {
         mockMvc.perform(get("/kingdee/receive/query").param("billNos", "CGSH-20261111-0001,A'B"))
                 .andExpect(status().isOk())

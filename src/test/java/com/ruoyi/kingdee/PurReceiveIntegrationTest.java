@@ -79,11 +79,11 @@ class PurReceiveIntegrationTest {
     }
 
     @Test
-    void missingBillShouldReturnFuzzyCandidates() throws Exception {
+    void missingBillShouldReturnNoCandidates() throws Exception {
         mockMvc.perform(get("/kingdee/receive/query").param("billNo", "CGSH-20261111-000"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items[0].found").value(false))
-                .andExpect(jsonPath("$.data.items[0].candidates.length()").value(2));
+                .andExpect(jsonPath("$.data.items[0].candidates.length()").value(0));
     }
 
     @Test
@@ -91,13 +91,6 @@ class PurReceiveIntegrationTest {
         mockMvc.perform(get("/kingdee/receive/query").param("billNo", "A' OR 1=1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(400));
-    }
-
-    @Test
-    void fuzzyListShouldBeReadOnly() throws Exception {
-        mockMvc.perform(get("/kingdee/receive/list").param("billNo", "0002"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].billNo").value("CGSH-20261111-0002"));
     }
 
     @Test

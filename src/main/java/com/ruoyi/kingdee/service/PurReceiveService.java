@@ -71,43 +71,17 @@ public class PurReceiveService {
     }
 
     /**
-     * 单号联想 / 模糊查询。
-     */
-    public List<BillCandidateVO> suggest(String keyword) {
-        return suggest(keyword, new ArrayList<String>());
-    }
-
-    private List<BillCandidateVO> suggest(String keyword, List<String> warnings) {
-        String value = QuerySupport.trimToNull(keyword);
-        if (value == null) {
-            return Collections.emptyList();
-        }
-        BillNos.validate(value);
-        List<PurRecBill> rows = QuerySupport.safe(PurReceiveSchema.BILL,
-                () -> mapper.selectPage(
-                        new Page<PurRecBill>(1, properties.getMaxCandidates(), false),
-                        new QueryWrapper<PurRecBill>()
-                                .apply("UPPER(fbillno) LIKE UPPER({0})", "%" + value + "%")
-                                .orderByAsc("fbillno")).getRecords(),
-                warnings, log);
-        return candidatesFromRows(rows);
-    }
-
-    /**
      * 兼容内部调用的简化入口；Controller 统一使用 {@link #query(PurReceiveQuery)}。
      */
-    public PurReceiveDossierVO query(String billNo, String fid, boolean fuzzy) {
+    public PurReceiveDossierVO query(String billNo, String fid) {
         PurReceiveQuery query = new PurReceiveQuery();
         query.setBillNo(billNo);
         query.setFid(fid);
-        query.setFuzzy(fuzzy);
         return query(query);
     }
 
     /**
      * 按单号（或内码）查询整张收货单的关联数据。
-     *
-     * @param query 查询条件；fuzzy=true 时只返回候选单据
      */
     public PurReceiveDossierVO query(PurReceiveQuery query) {
         long start = System.currentTimeMillis();
@@ -121,19 +95,6 @@ public class PurReceiveService {
         }
         if (fidParam != null && query.getFid() != null) {
             BillNos.validate(query.getFid().trim());
-        }
-
-        if (query.isFuzzy()) {
-            if (no == null) {
-                throw new IllegalArgumentException("请输入用于模糊匹配的单据编号");
-            }
-            List<BillCandidateVO> candidates = suggest(no, warnings);
-            result.setCandidates(candidates);
-            result.setMessage(candidates.isEmpty()
-                    ? "没有匹配的单据编号"
-                    : "模糊匹配到 " + candidates.size() + " 条单据，请选择后查询");
-            DossierAssembler.finish(result, start, warnings, environment, PurReceiveSchema.tableDefs().size());
-            return result;
         }
 
         if (no == null && fidParam == null) {
@@ -152,9 +113,6 @@ public class PurReceiveService {
             result.setMessage(fidParam != null
                     ? "未找到内码为 " + query.getFid() + " 的采购收货单"
                     : "未找到单据编号为 " + no + " 的采购收货单");
-            if (no != null) {
-                result.setCandidates(suggest(no, warnings));
-            }
         } else if (fidParam == null && bills.size() > 1) {
             result.setAmbiguous(true);
             result.setCandidates(candidatesFromRows(bills));
@@ -182,7 +140,7 @@ public class PurReceiveService {
         for (String no : numbers) {
             PurReceiveDossierVO item;
             try {
-                item = query(no, null, false);
+                item = query(no, null);
                 if (item.getBillNo() == null) {
                     item.setBillNo(no);
                 }

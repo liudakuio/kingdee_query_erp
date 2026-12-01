@@ -1,14 +1,5 @@
 import request from '@/utils/request'
 
-// 单号联想 / 模糊匹配候选
-export function listReceiveBills(billNo) {
-  return request({
-    url: '/kingdee/receive/list',
-    method: 'get',
-    params: { billNo }
-  })
-}
-
 // 主查询：billNo/fid 查单档案，billNos 传逗号分隔单号查批量结果
 export function queryReceive(params) {
   return request({
