@@ -95,7 +95,6 @@
 </template><script>
 import {
   queryVehiclePlan,
-  queryVehiclePlanBatch,
   exportVehiclePlanExcel,
   exportVehiclePlanBatchExcel
 } from '@/api/kingdee/vehiclePlan'
@@ -161,7 +160,7 @@ export default {
       this.loading = true
       this.errorMsg = ''
       if (/[,，]/.test(billNo)) {
-        queryVehiclePlanBatch({ billNos: billNo }).then(res => {
+        queryVehiclePlan({ billNos: billNo }).then(res => {
           const data = (res && res.data) || {}
           // 兼容汇总对象（新版）与裸数组（旧版后端）
           const legacy = Array.isArray(data)

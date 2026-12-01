@@ -95,7 +95,6 @@
 </template><script>
 import {
   queryExpress,
-  queryExpressBatch,
   exportExpressExcel,
   exportExpressBatchExcel
 } from '@/api/kingdee/express'
@@ -161,7 +160,7 @@ export default {
       this.loading = true
       this.errorMsg = ''
       if (/[,，]/.test(billNo)) {
-        queryExpressBatch({ billNos: billNo }).then(res => {
+        queryExpress({ billNos: billNo }).then(res => {
           const data = (res && res.data) || {}
           // 兼容汇总对象（新版）与裸数组（旧版后端）
           const legacy = Array.isArray(data)

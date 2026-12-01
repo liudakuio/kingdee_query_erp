@@ -46,21 +46,16 @@ public class PurReceiveController {
     }
 
     /**
-     * 主查询：按单号查整张收货单的 13 张表关联数据。
+     * 主查询：单号/内码查整张收货单；billNos 或逗号分隔的 billNo 走批量查询。
      * fid 用于从重复单号候选中精确选择；fuzzy=true 时只返回候选单据列表。
      */
     @GetMapping("/query")
     public AjaxResult query(@ModelAttribute PurReceiveQuery query) {
+        String batchNos = query.batchNos();
+        if (batchNos != null) {
+            return AjaxResult.success(service.queryBatch(batchNos));
+        }
         return AjaxResult.success(service.query(query));
-    }
-
-    /**
-     * 批量查询：billNos 以中英文逗号分隔，返回批次汇总对象 + items 全量单据结果。
-     * 单个单号非法或未找到只标记该项，不影响其它单号。
-     */
-    @GetMapping("/queryBatch")
-    public AjaxResult queryBatch(@ModelAttribute BatchBillQuery query) {
-        return AjaxResult.success(service.queryBatch(query.getBillNos()));
     }
 
     /**

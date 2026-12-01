@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.kingdee.mapper.receivenotice.ReceivenoticeMapper">
+
+    <select id="selectPurRecBillByFbillno" resultType="com.ruoyi.kingdee.domain.PurRecBill">
+        SELECT DISTINCT b.fbillno
+        FROM t_im_purrecbillentry a
+                 left join t_im_purrecbill b ON a.fid = b.fid
+        WHERE a.fk_usp_deliverybill = #{fbillno}
+    </select>
+
+</mapper>

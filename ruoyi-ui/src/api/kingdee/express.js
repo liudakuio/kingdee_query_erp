@@ -1,18 +1,9 @@
 import request from '@/utils/request'
 
-// 主查询：按单据编号（或主表内码 fid）返回 4 张表的关联数据
+// 主查询：billNo/fid 查单档案，billNos 传逗号分隔单号查批量结果
 export function queryExpress(params) {
   return request({
     url: '/kingdee/express/query',
-    method: 'get',
-    params
-  })
-}
-
-// 批量查询：billNos 以中英文逗号分隔，返回多个单据的结果与数量汇总
-export function queryExpressBatch(params) {
-  return request({
-    url: '/kingdee/express/queryBatch',
     method: 'get',
     params
   })

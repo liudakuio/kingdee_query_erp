@@ -202,7 +202,7 @@
 </template>
 
 <script>
-import { listReceiveBills, queryReceive, exportReceiveExcel, queryBatchReceive, exportBatchReceive, fixBoxNo } from '@/api/kingdee/receive'
+import { listReceiveBills, queryReceive, exportReceiveExcel, exportBatchReceive, fixBoxNo } from '@/api/kingdee/receive'
 import { downloadExcelTemplate } from '@/api/kingdee/template'
 import { saveBlob } from '@/utils/download'
 import DossierPanel from './DossierPanel.vue'
@@ -318,7 +318,7 @@ export default {
       this.loading = true
       this.errorMsg = ''
       if (/[,，]/.test(billNo)) {
-        queryBatchReceive({ billNos: billNo }).then(res => {
+        queryReceive({ billNos: billNo }).then(res => {
           const data = (res && res.data) || {}
           // 兼容汇总对象（新版）与裸数组（旧版后端），避免对象被当成数组导致整页空白
           const legacy = Array.isArray(data)

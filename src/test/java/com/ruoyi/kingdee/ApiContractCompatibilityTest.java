@@ -62,7 +62,7 @@ class ApiContractCompatibilityTest {
 
     @Test
     void batchItemShouldKeepErrorFieldOnlyOnFailure() throws Exception {
-        mockMvc.perform(get("/kingdee/receive/queryBatch").param("billNos", "CGSH-20261111-0001,A'B"))
+        mockMvc.perform(get("/kingdee/receive/query").param("billNos", "CGSH-20261111-0001,A'B"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(2))
                 .andExpect(jsonPath("$.data.foundCount").value(1))

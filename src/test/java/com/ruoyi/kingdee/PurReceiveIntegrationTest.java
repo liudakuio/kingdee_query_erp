@@ -171,7 +171,7 @@ class PurReceiveIntegrationTest {
 
     @Test
     void queryBatchShouldReturnAggregateWithAllItems() throws Exception {
-        mockMvc.perform(get("/kingdee/receive/queryBatch")
+        mockMvc.perform(get("/kingdee/receive/query")
                         .param("billNos", "CGSH-20261111-0001,CGSH-20261111-0002"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(2))
@@ -191,7 +191,7 @@ class PurReceiveIntegrationTest {
     @Test
     void queryBatchShouldMarkMissingAndInvalidBills() throws Exception {
         // 兼容中文逗号；单个单号未找到或非法只标记该项，其它单号照常返回
-        mockMvc.perform(get("/kingdee/receive/queryBatch")
+        mockMvc.perform(get("/kingdee/receive/query")
                         .param("billNos", "CGSH-20261111-0001，NOT-EXIST,A'B"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(3))
@@ -212,7 +212,7 @@ class PurReceiveIntegrationTest {
             }
             billNos.append("CGSH-").append(i);
         }
-        mockMvc.perform(get("/kingdee/receive/queryBatch").param("billNos", billNos.toString()))
+        mockMvc.perform(get("/kingdee/receive/query").param("billNos", billNos.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(400));
     }

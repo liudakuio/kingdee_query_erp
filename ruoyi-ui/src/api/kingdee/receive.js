@@ -9,7 +9,7 @@ export function listReceiveBills(billNo) {
   })
 }
 
-// 主查询：按单据编号（或主表内码 fid）返回 13 张表的关联数据
+// 主查询：billNo/fid 查单档案，billNos 传逗号分隔单号查批量结果
 export function queryReceive(params) {
   return request({
     url: '/kingdee/receive/query',
@@ -25,15 +25,6 @@ export function exportReceiveExcel(params) {
     method: 'get',
     params,
     responseType: 'blob'
-  })
-}
-
-// 批量查询：billNos 以逗号分隔，返回多个单据的结果列表
-export function queryBatchReceive(params) {
-  return request({
-    url: '/kingdee/receive/queryBatch',
-    method: 'get',
-    params
   })
 }
 

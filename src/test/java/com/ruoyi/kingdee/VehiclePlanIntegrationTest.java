@@ -45,7 +45,7 @@ class VehiclePlanIntegrationTest {
 
     @Test
     void queryBatchShouldAggregateTwoBills() throws Exception {
-        mockMvc.perform(get("/kingdee/vehicleplan/queryBatch")
+        mockMvc.perform(get("/kingdee/vehicleplan/query")
                         .param("billNos", "VP-20261113-0001,VP-20261113-0002"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(2))

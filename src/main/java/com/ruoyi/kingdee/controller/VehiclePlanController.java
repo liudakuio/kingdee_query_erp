@@ -30,16 +30,14 @@ public class VehiclePlanController {
         this.excelExportService = excelExportService;
     }
 
-    /** 主查询：按单号（或主表内码 fid）查整张采购车辆计划的关联数据。 */
+    /** 主查询：单号/内码查单档案；billNos 或逗号分隔的 billNo 查批量结果。 */
     @GetMapping("/query")
     public AjaxResult query(@ModelAttribute BillQuery query) {
+        String batchNos = query.batchNos();
+        if (batchNos != null) {
+            return AjaxResult.success(service.queryBatch(batchNos));
+        }
         return AjaxResult.success(service.query(query));
-    }
-
-    /** 批量查询：billNos 以中英文逗号分隔。 */
-    @GetMapping("/queryBatch")
-    public AjaxResult queryBatch(@ModelAttribute BatchBillQuery query) {
-        return AjaxResult.success(service.queryBatch(query.getBillNos()));
     }
 
     /** 导出 Excel：table 留空或 all 时导出全部 5 张表，每张一个工作表。 */
