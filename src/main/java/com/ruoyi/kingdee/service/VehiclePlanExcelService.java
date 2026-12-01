@@ -1,12 +1,14 @@
 package com.ruoyi.kingdee.service;
 
 import com.ruoyi.kingdee.constant.VehiclePlanSchema;
+import com.ruoyi.kingdee.dto.BillQuery;
 import com.ruoyi.kingdee.service.export.TableExportCustomizer;
 import com.ruoyi.kingdee.vo.BatchResultVO;
 import com.ruoyi.kingdee.vo.DossierResultVO;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,11 @@ public class VehiclePlanExcelService extends AbstractTableExportService {
                                    ObjectProvider<TableExportCustomizer> customizers) {
         super(customizers);
         this.queryService = queryService;
+    }
+
+    /** 统一导出入口：查询条件解析与单/批量格式选择都在服务层完成。 */
+    public ExcelExportResult export(BillQuery query) throws IOException {
+        return exportByBillNos(queryService.resolveBillNos(query), query.getTable());
     }
 
     @Override

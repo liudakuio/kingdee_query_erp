@@ -214,8 +214,8 @@ class PurReceiveIntegrationTest {
 
     @Test
     void exportBatchShouldMergeBillsIntoOneSheetPerTable() throws Exception {
-        MvcResult result = mockMvc.perform(get("/kingdee/receive/exportBatch")
-                        .param("billNos", "CGSH-20261111-0001,CGSH-20261111-0002")
+        MvcResult result = mockMvc.perform(get("/kingdee/receive/export")
+                        .param("billNo", "CGSH-20261111-0001,CGSH-20261111-0002")
                         .param("table", "all"))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -235,8 +235,8 @@ class PurReceiveIntegrationTest {
 
     @Test
     void exportBatchSingleTableShouldMergeAllBillsIntoOneSheet() throws Exception {
-        MvcResult result = mockMvc.perform(get("/kingdee/receive/exportBatch")
-                        .param("billNos", "CGSH-20261111-0001,CGSH-20261111-0002")
+        MvcResult result = mockMvc.perform(get("/kingdee/receive/export")
+                        .param("billNo", "CGSH-20261111-0001,CGSH-20261111-0002")
                         .param("table", "tk_usp_receivingboxentry"))
                 .andExpect(status().isOk())
                 .andReturn();

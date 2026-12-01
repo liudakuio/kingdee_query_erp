@@ -6,11 +6,10 @@ import com.ruoyi.kingdee.dto.BatchBillQuery;
 import com.ruoyi.kingdee.dto.FixBoxNoRequest;
 import com.ruoyi.kingdee.dto.PurReceiveQuery;
 import com.ruoyi.kingdee.service.BoxNoFixService;
+import com.ruoyi.kingdee.service.ExcelExportResult;
 import com.ruoyi.kingdee.service.ExcelExportService;
 import com.ruoyi.kingdee.service.PurReceiveService;
-import com.ruoyi.kingdee.util.BillNos;
 import com.ruoyi.kingdee.util.ExcelResponseWriter;
-import com.ruoyi.kingdee.vo.BatchResultVO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.List;
 
 /**
  * 采购收货单查询接口。响应体与若依前端 request.js 约定一致：{code, msg, data}。
@@ -65,31 +63,9 @@ public class PurReceiveController {
      */
     @GetMapping("/export")
     public void export(@ModelAttribute PurReceiveQuery query, HttpServletResponse response) throws IOException {
-        List<String> billNos = service.resolveBillNos(query);
-        byte[] data;
-        String subject;
-        if (billNos.size() == 1) {
-            data = excelExportService.build(billNos.get(0), null, query.getTable());
-            subject = billNos.get(0);
-        } else {
-            String joined = String.join(",", billNos);
-            data = excelExportService.buildBatch(joined, query.getTable());
-            subject = "批量" + billNos.size() + "单";
-        }
-        ExcelResponseWriter.write(response, data,
-                "采购收货单_" + subject + "_" + ExcelResponseWriter.scopeOf(
-                        query.getTable(), ExcelExportService.ALL_TABLES) + ".xlsx");
-    }
-
-    /**
-     * 批量导出 Excel：billNos 以逗号分隔，每张表只生成一个工作表，
-     * 多个单据的数据顺序追加并以「单据编号」列标识来源。
-     */
-    @GetMapping("/exportBatch")
-    public void exportBatch(@ModelAttribute BatchBillQuery query, HttpServletResponse response) throws IOException {
-        byte[] data = excelExportService.buildBatch(query.getBillNos(), query.getTable());
-        ExcelResponseWriter.write(response, data,
-                "采购收货单_批量" + BillNos.parse(query.getBillNos()).size() + "单_" + ExcelResponseWriter.scopeOf(
+        ExcelExportResult result = excelExportService.export(query);
+        ExcelResponseWriter.write(response, result.getData(),
+                "采购收货单_" + result.getSubject() + "_" + ExcelResponseWriter.scopeOf(
                         query.getTable(), ExcelExportService.ALL_TABLES) + ".xlsx");
     }
 

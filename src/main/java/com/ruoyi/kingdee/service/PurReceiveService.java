@@ -43,12 +43,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * 采购收货单查询：按 fid → fentryid → fdetailid 三层关联键逐表取数并组装档案。
@@ -102,17 +97,6 @@ public class PurReceiveService {
     private List<String> resolveBillNos(PurReceiveQuery query, List<String> warnings) {
         LinkedHashSet<String> billNos = new LinkedHashSet<>();
 
-        String batchNos = query.batchNos();
-        if (batchNos != null) {
-            billNos.addAll(BillNos.parse(batchNos));
-        } else {
-            String billNo = QuerySupport.trimToNull(query.getBillNo());
-            if (billNo != null) {
-                BillNos.validate(billNo);
-                billNos.add(billNo);
-            }
-        }
-
         String receiveNoticeBillNo = QuerySupport.trimToNull(query.getReceiveNoticeBillNo());
         if (receiveNoticeBillNo != null) {
             for (String noticeNo : BillNos.parse(receiveNoticeBillNo)) {
@@ -128,6 +112,17 @@ public class PurReceiveService {
                         billNos.add(mappedNo);
                     }
                 }
+            }
+        }
+
+        String batchNos = query.batchNos();
+        if (batchNos != null) {
+            billNos.addAll(BillNos.parse(batchNos));
+        } else {
+            String billNo = QuerySupport.trimToNull(query.getBillNo());
+            if (billNo != null) {
+                BillNos.validate(billNo);
+                billNos.add(billNo);
             }
         }
 

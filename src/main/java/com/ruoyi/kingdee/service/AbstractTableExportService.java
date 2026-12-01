@@ -109,6 +109,21 @@ public abstract class AbstractTableExportService {
         return out.toByteArray();
     }
 
+    /**
+     * 按已解析的单号列表导出：单条走普通格式，多条走合并格式。
+     */
+    protected ExcelExportResult exportByBillNos(List<String> billNos, String table) throws IOException {
+        if (billNos == null || billNos.isEmpty()) {
+            throw new IllegalArgumentException("请输入要导出的单据编号");
+        }
+        if (billNos.size() == 1) {
+            String billNo = billNos.get(0);
+            return new ExcelExportResult(build(billNo, null, table), billNo);
+        }
+        String joined = String.join(",", billNos);
+        return new ExcelExportResult(buildBatch(joined, table), "批量" + billNos.size() + "单");
+    }
+
     /** 批量导出：每张表一个工作表，多单据的行顺序追加，末尾追加「单据编号」列。 */
     public byte[] buildBatch(String billNos, String table) throws IOException {
         BatchResultVO batch = queryBatchDossier(billNos);
