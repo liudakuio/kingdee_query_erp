@@ -79,11 +79,11 @@ class PurReceiveIntegrationTest {
     }
 
     @Test
-    void missingBillShouldReturnNoCandidates() throws Exception {
+    void missingBillShouldReturnNotFoundResult() throws Exception {
         mockMvc.perform(get("/kingdee/receive/query").param("billNo", "CGSH-20261111-000"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items[0].found").value(false))
-                .andExpect(jsonPath("$.data.items[0].candidates.length()").value(0));
+                .andExpect(jsonPath("$.data.items[0].message").exists());
     }
 
     @Test

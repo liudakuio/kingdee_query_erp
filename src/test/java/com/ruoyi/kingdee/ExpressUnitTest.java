@@ -46,7 +46,9 @@ class ExpressUnitTest {
         sharedMapper = mock(VehiclePlanMapper.class);
         Environment environment = mock(Environment.class);
         when(environment.getActiveProfiles()).thenReturn(new String[0]);
-        service = new ExpressService(expressMapper, sharedMapper, new KingdeeProperties(), environment);
+        KingdeeProperties properties = new KingdeeProperties();
+        properties.setMaxBatchBills(20);
+        service = new ExpressService(expressMapper, sharedMapper, properties, environment);
         mockPage(expressMapper, Collections.<Express>emptyList());
     }
 
@@ -107,7 +109,6 @@ class ExpressUnitTest {
         ExpressDossierVO result = service.query("WL-001");
         assertEquals("1001", result.getFid());
         assertEquals("WL-001", result.getBillNo());
-        assertEquals(false, result.isAmbiguous());
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.ruoyi.kingdee.domain.VehicleEntry;
 import com.ruoyi.kingdee.domain.VehiclePlan;
 import com.ruoyi.kingdee.domain.VehiclePlanTc;
 import com.ruoyi.kingdee.dto.BillQuery;
+import com.ruoyi.kingdee.mapper.receivenotice.ReceivenoticeMapper;
 import com.ruoyi.kingdee.mapper.vehicleplan.VehiclePlanMapper;
 import com.ruoyi.kingdee.service.support.BatchAssembler;
 import com.ruoyi.kingdee.service.support.DossierAssembler;
@@ -37,6 +38,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 采购车辆计划查询：按 fid（主表 → 物料信息/车辆明细 → 箱件信息）逐层查询并组装档案。
@@ -51,19 +53,22 @@ public class VehiclePlanService {
 
     private final VehiclePlanMapper mapper;
     private final KingdeeProperties properties;
+    private final ReceivenoticeMapper receivenoticeMapper;
     private final Environment environment;
 
-    public VehiclePlanService(VehiclePlanMapper mapper, KingdeeProperties properties, Environment environment) {
+    public VehiclePlanService(VehiclePlanMapper mapper, KingdeeProperties properties, Environment environment, ReceivenoticeMapper receivenoticeMapper) {
         this.mapper = mapper;
         this.properties = properties;
+        this.receivenoticeMapper = receivenoticeMapper;
         this.environment = environment;
     }
 
     /**
      * 统一查询入口：前端原样传入单号，后端负责拆分与单/批量路由。
      */
-    public BatchResultVO queryByCondition(BillQuery query) {
-        List<String> billNos = resolveBillNos(query);
+    public BatchResultVO queryByCondition(String billNo, String receiveNoticeBillNo) {
+        List<String> billNos = receivenoticeMapper.selectVehiclePlanByFbillno(receiveNoticeBillNo).stream().map(VehiclePlan::getFbillno).collect(Collectors.toList());
+        billNos = BillNos.addBillNos(billNos, billNo);
         return queryBatch(String.join(",", billNos));
     }
 

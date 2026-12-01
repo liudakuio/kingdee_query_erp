@@ -9,4 +9,11 @@
         WHERE a.fk_usp_deliverybill = #{fbillno}
     </select>
 
+    <select id="selectVehiclePlanByFbillno" resultType="com.ruoyi.kingdee.domain.VehiclePlan">
+        SELECT DISTINCT b.fbillno
+        FROM tk_usp_container_entry a
+                 left join tk_usp_vehicleplan b ON a.fid = b.fid
+        WHERE a.fk_usp_repnoticenumber = #{fbillno}
+    </select>
+
 </mapper>

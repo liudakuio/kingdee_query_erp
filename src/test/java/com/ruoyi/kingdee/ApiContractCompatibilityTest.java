@@ -31,8 +31,6 @@ class ApiContractCompatibilityTest {
                 .andExpect(jsonPath("$.data.foundCount").value(1))
                 .andExpect(jsonPath("$.data.items.length()").value(1))
                 .andExpect(jsonPath("$.data.items[0].found").value(true))
-                .andExpect(jsonPath("$.data.items[0].ambiguous").value(false))
-                .andExpect(jsonPath("$.data.items[0].candidates").isArray())
                 .andExpect(jsonPath("$.data.items[0].billNo").value("CGSH-20261111-0001"))
                 .andExpect(jsonPath("$.data.items[0].fid").value("1001"))
                 .andExpect(jsonPath("$.data.items[0].bill").exists())

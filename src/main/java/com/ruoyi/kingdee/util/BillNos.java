@@ -1,9 +1,8 @@
 package com.ruoyi.kingdee.util;
 
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * 多单号解析：兼容中英文逗号，去除空白与空项、去重并保持输入顺序。
@@ -15,7 +14,6 @@ public final class BillNos {
     }
 
     public static List<String> parse(String value) {
-        validate(value);
         Set<String> numbers = new LinkedHashSet<>();
         if (value.trim().isEmpty()) {
             return new ArrayList<>(numbers);
@@ -52,5 +50,13 @@ public final class BillNos {
                 throw new IllegalArgumentException("单据编号包含非法字符：" + c);
             }
         }
+    }
+
+    public static List<String> addBillNos(List<String> billNos, String billNo) {
+        String[] split = billNo.split(",");
+        billNos = Stream.concat(billNos.stream(), Arrays.stream(split))
+                .distinct()
+                .collect(Collectors.toList());
+        return billNos;
     }
 }

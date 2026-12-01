@@ -51,7 +51,6 @@ public final class BatchAssembler {
         DossierResultVO item = new DossierResultVO();
         item.setBillNo(billNo);
         item.setFound(false);
-        item.setAmbiguous(false);
         item.setMessage(message);
         item.setError(Boolean.TRUE);
         return item;

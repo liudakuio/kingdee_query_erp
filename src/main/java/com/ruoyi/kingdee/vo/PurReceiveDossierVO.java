@@ -14,7 +14,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@JsonPropertyOrder({"found", "ambiguous", "candidates", "message", "billNo", "fid",
+@JsonPropertyOrder({"found", "message", "billNo", "fid",
         "bill", "tables", "entries", "summary", "warnings", "meta", "error"})
 public class PurReceiveDossierVO extends DossierResultVO {
 
@@ -26,17 +26,4 @@ public class PurReceiveDossierVO extends DossierResultVO {
 
     /** 档案汇总。 */
     private PurReceiveSummaryVO summary;
-
-    @Override
-    public BatchTotalsVO toBatchTotals() {
-        if (summary == null) {
-            return super.toBatchTotals();
-        }
-        BatchTotalsVO totals = new BatchTotalsVO();
-        totals.setEntryCount(summary.getEntryCount());
-        totals.setBoxCount(summary.getBoxCount());
-        totals.setAttachCount(Long.valueOf(summary.getAttachCount()));
-        totals.setFileCount(Long.valueOf(summary.getFileCount()));
-        return totals;
-    }
 }

@@ -43,7 +43,9 @@ class VehiclePlanUnitTest {
         mapper = mock(VehiclePlanMapper.class);
         Environment environment = mock(Environment.class);
         when(environment.getActiveProfiles()).thenReturn(new String[0]);
-        service = new VehiclePlanService(mapper, new KingdeeProperties(), environment);
+        KingdeeProperties properties = new KingdeeProperties();
+        properties.setMaxBatchBills(20);
+        service = new VehiclePlanService(mapper, properties, environment);
         mockPage(mapper, Collections.<VehiclePlan>emptyList());
     }
 

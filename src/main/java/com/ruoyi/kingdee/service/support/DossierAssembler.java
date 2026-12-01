@@ -1,7 +1,6 @@
 package com.ruoyi.kingdee.service.support;
 
 import com.ruoyi.kingdee.util.RowUtils;
-import com.ruoyi.kingdee.vo.BillCandidateVO;
 import com.ruoyi.kingdee.vo.DossierResultVO;
 import com.ruoyi.kingdee.vo.QueryMetaVO;
 import com.ruoyi.kingdee.vo.TableDefVO;
@@ -18,7 +17,7 @@ import java.util.Map;
 /**
  * 档案响应的公共组装逻辑。
  *
- * <p>三个查询 Service 共用表分区构建、非空表统计、候选单据转换和查询元信息收尾，
+ * <p>三个查询 Service 共用表分区构建、非空表统计和查询元信息收尾，
  * 但彼此不继承、不共享 Map 协议，避免一处修改影响全部业务。</p>
  */
 public final class DossierAssembler {
@@ -56,19 +55,6 @@ public final class DossierAssembler {
             }
         }
         return count;
-    }
-
-    /**
-     * 把主表实体转换为候选单据 VO；内码统一为字符串。
-     */
-    public static BillCandidateVO candidate(Object fid, Object billNo, Object status, Object bizDate) {
-        BillCandidateVO candidate = new BillCandidateVO();
-        candidate.setFid(RowUtils.keyOf(fid));
-        candidate.setBillNo(billNo == null ? null : String.valueOf(billNo));
-        candidate.setLabel(String.valueOf(billNo) + "（内码 " + RowUtils.keyOf(fid) + "）");
-        candidate.setStatus(status == null ? null : String.valueOf(status));
-        candidate.setBizDate(bizDate == null ? null : String.valueOf(bizDate));
-        return candidate;
     }
 
     /**
