@@ -69,7 +69,7 @@ class ExpressUnitTest {
     @Test
     void queryShouldRejectIllegalBillNo() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.query("A'B", null));
+                () -> service.query("A'B"));
         assertTrue(error.getMessage().contains("非法字符"));
     }
 
@@ -95,7 +95,7 @@ class ExpressUnitTest {
     }
 
     @Test
-    void queryShouldReturnCandidatesWhenBillNoDuplicated() {
+    void queryShouldUseFirstRecordWhenBillNoDuplicated() {
         Express first = new Express();
         first.setFid(1001L);
         first.setFbillno("WL-001");
@@ -104,10 +104,10 @@ class ExpressUnitTest {
         second.setFbillno("WL-001");
         mockPage(expressMapper, Arrays.asList(first, second));
 
-        ExpressDossierVO result = service.query("WL-001", null);
-        assertEquals(false, result.isFound());
-        assertEquals(true, result.isAmbiguous());
-        assertEquals(2, result.getCandidates().size());
+        ExpressDossierVO result = service.query("WL-001");
+        assertEquals("1001", result.getFid());
+        assertEquals("WL-001", result.getBillNo());
+        assertEquals(false, result.isAmbiguous());
     }
 
     @Test

@@ -30,12 +30,4 @@ export function fixBoxNo(formData) {
   })
 }
 
-// 批量导出 Excel：每张表一个工作表，多单据数据顺序追加并标注来源单据
-export function exportBatchReceive(params) {
-  return request({
-    url: '/kingdee/receive/exportBatch',
-    method: 'get',
-    params,
-    responseType: 'blob'
-  })
-}
+

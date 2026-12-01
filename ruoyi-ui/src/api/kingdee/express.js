@@ -19,12 +19,3 @@ export function exportExpressExcel(params) {
   })
 }
 
-// 批量导出 Excel：每个单据的数据追加到同一张表，末尾标注来源单据编号
-export function exportExpressBatchExcel(params) {
-  return request({
-    url: '/kingdee/express/exportBatch',
-    method: 'get',
-    params,
-    responseType: 'blob'
-  })
-}

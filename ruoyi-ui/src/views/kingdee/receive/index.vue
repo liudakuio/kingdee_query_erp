@@ -3,7 +3,8 @@
     <div class="page-head">
       <div>
         <h2>采购收货单关联查询</h2>
-        <p>以单据编号为入口，按 <code>fid → fentryid → fdetailid</code> 三层关联键穿透 {{ metaInfo.tableCount || 13 }} 张业务表</p>
+        <p>以单据编号为入口，按 <code>fid → fentryid → fdetailid</code> 三层关联键穿透 {{ metaInfo.tableCount || 13 }}
+          张业务表</p>
       </div>
       <el-tag :type="modeType" effect="dark" size="small">数据源：{{ modeText }}</el-tag>
     </div>
@@ -12,12 +13,20 @@
       <el-form :inline="true" :model="queryParams" label-width="110px" @submit.native.prevent>
         <el-form-item label="采购收货单号">
           <el-input
-            v-model="queryParams.billNo"
-            clearable
-            placeholder="请输入单据编号，多个单号用逗号分隔"
-            style="width: 320px"
-            @input="onBillNoInput"
-            @keyup.enter.native="handleQuery"
+              v-model="queryParams.billNo"
+              clearable
+              placeholder="请输入单据编号，多个单号用逗号分隔"
+              style="width: 320px"
+              @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item label="收货通知单号">
+          <el-input
+              v-model="queryParams.receiveNoticeBillNo"
+              clearable
+              placeholder="请输入单据编号，多个单号用逗号分隔"
+              style="width: 320px"
+              @keyup.enter.native="handleQuery"
           />
         </el-form-item>
         <el-form-item>
@@ -25,153 +34,131 @@
           <el-button icon="el-icon-refresh" @click="resetQuery">重置</el-button>
           <el-button icon="el-icon-download" :disabled="!canExport" @click="exportJson">导出结果</el-button>
           <el-button
-            type="warning"
-            icon="el-icon-edit-outline"
-            @click="openFixDialog"
-          >修改箱号信息</el-button>
+              type="warning"
+              icon="el-icon-edit-outline"
+              @click="openFixDialog"
+          >修改箱号信息
+          </el-button>
         </el-form-item>
         <el-form-item label="导出 Excel">
           <el-select v-model="exportTable" size="small" style="width: 260px" placeholder="选择导出范围">
-            <el-option label="全部表（13 张，每张一个工作表）" value="all" />
+            <el-option label="全部表（13 张，每张一个工作表）" value="all"/>
             <el-option
-              v-for="t in tableDefs"
-              :key="t.name"
-              :label="t.label + ' · ' + t.name"
-              :value="t.name"
+                v-for="t in tableDefs"
+                :key="t.name"
+                :label="t.label + ' · ' + t.name"
+                :value="t.name"
             />
           </el-select>
           <el-button
-            type="success"
-            icon="el-icon-document"
-            :disabled="!canExport"
-            :loading="exporting"
-            style="margin-left: 8px"
-            @click="exportExcel"
-          >导出 Excel</el-button>
+              type="success"
+              icon="el-icon-document"
+              :disabled="!canExport"
+              :loading="exporting"
+              style="margin-left: 8px"
+              @click="exportExcel"
+          >导出 Excel
+          </el-button>
         </el-form-item>
       </el-form>
       <div class="demo-line">
         <span>演示单号：</span>
         <el-link
-          v-for="no in demoBillNos"
-          :key="no"
-          type="primary"
-          :underline="false"
-          class="demo-link"
-          @click="useDemoBill(no)"
-        >{{ no }}</el-link>
+            v-for="no in demoBillNos"
+            :key="no"
+            type="primary"
+            :underline="false"
+            class="demo-link"
+            @click="useDemoBill(no)"
+        >{{ no }}
+        </el-link>
         <span class="demo-hint">默认使用内置 H2 演示库；切换真实金蝶库见 README</span>
       </div>
     </el-card>
 
     <el-alert
-      v-if="errorMsg"
-      :title="errorMsg"
-      type="error"
-      show-icon
-      closable
-      class="block-gap"
-      @close="errorMsg = ''"
+        v-if="errorMsg"
+        :title="errorMsg"
+        type="error"
+        show-icon
+        closable
+        class="block-gap"
+        @close="errorMsg = ''"
     />
 
     <el-empty
-      v-if="!hasSearched && !loading"
-      description="输入采购收货单号（多个用逗号分隔），查询主表、明细、收货箱与附件全链路数据"
-      class="empty-block"
+        v-if="!hasSearched && !loading"
+        description="输入采购收货单号（多个用逗号分隔），查询主表、明细、收货箱与附件全链路数据"
+        class="empty-block"
     />
 
     <!-- 批量查询：所有单据合并成一份结果，各表首列标识来源单据 -->
-    <template v-if="isBatchQuery && dossiers.length">
+    <template v-if="dossiers.length > 1">
       <dossier-panel
-        v-if="mergedDossier.found"
-        :dossier="mergedDossier"
-        :hide-bill-card="true"
-        :source-column="sourceColumn"
-        :table-defs="tableDefs"
-        :column-labels="mergedColumnLabels"
-        :relations="metaInfo.relations || []"
+          v-if="mergedDossier.found"
+          :dossier="mergedDossier"
+          :hide-bill-card="true"
+          :source-column="sourceColumn"
+          :table-defs="tableDefs"
+          :column-labels="mergedColumnLabels"
+          :relations="metaInfo.relations || []"
       />
       <el-alert
-        v-for="(item, idx) in missingBatchItems"
-        :key="'missing-' + idx"
-        :title="'未找到采购收货单：' + (item.billNo || '') + '　' + (item.message || '')"
-        type="warning"
-        show-icon
-        class="block-gap"
+          v-for="(item, idx) in missingBatchItems"
+          :key="'missing-' + idx"
+          :title="'未找到采购收货单：' + (item.billNo || '') + '　' + (item.message || '')"
+          type="warning"
+          show-icon
+          class="block-gap"
       />
     </template>
 
-    <el-card
-      v-if="!isBatchQuery && primaryDossier && primaryDossier.candidates && primaryDossier.candidates.length"
-      shadow="never"
-      class="block-gap"
-    >
-      <div slot="header"><i class="el-icon-search"></i> {{ primaryDossier.message }}</div>
-      <el-table
-        :data="primaryDossier.candidates"
-        border
-        size="small"
-        highlight-current-row
-        class="clickable-table"
-        @row-click="chooseCandidate"
-      >
-        <el-table-column prop="billNo" label="单据编号" min-width="220" />
-        <el-table-column prop="fid" label="主表内码 fid" min-width="140" />
-        <el-table-column prop="status" label="状态" min-width="100" />
-        <el-table-column prop="bizDate" label="业务日期" min-width="130" />
-        <el-table-column label="操作" width="110" align="center">
-          <template slot-scope="scope">
-            <el-button type="text" @click.stop="chooseCandidate(scope.row)">查看数据</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-    </el-card>
-
     <el-alert
-      v-if="!isBatchQuery && primaryDossier && !primaryDossier.found && !(primaryDossier.candidates && primaryDossier.candidates.length)"
-      :title="primaryDossier.message || '未查询到数据'"
-      type="warning"
-      show-icon
-      class="block-gap"
+        v-if="dossiers.length <= 1 && primaryDossier && !primaryDossier.found"
+        :title="primaryDossier.message || '未查询到数据'"
+        type="warning"
+        show-icon
+        class="block-gap"
     />
 
     <!-- 单号查询：与批量查询使用同一个结果面板组件 -->
     <dossier-panel
-      v-if="!isBatchQuery && primaryDossier && primaryDossier.found"
-      :dossier="primaryDossier"
-      :table-defs="tableDefs"
-      :column-labels="columnLabels"
-      :relations="metaInfo.relations || []"
+        v-if="dossiers.length <= 1 && primaryDossier && primaryDossier.found"
+        :dossier="primaryDossier"
+        :table-defs="tableDefs"
+        :column-labels="columnLabels"
+        :relations="metaInfo.relations || []"
     />
 
     <el-dialog title="修改箱号信息" :visible.sync="fixDialogVisible" width="560px" append-to-body>
       <el-alert
-        type="info"
-        :closable="false"
-        show-icon
-        class="inner-tip"
+          type="info"
+          :closable="false"
+          show-icon
+          class="inner-tip"
       >
         <template slot="title">
           <span>请上传按固定 11 列模板整理的 Excel。后端按 K 列（表头 收货通知单号）中的编码匹配箱号信息，回填 fentryid、fdetailid 和 fseq，处理完成后下载结果 Excel。</span>
           <el-button
-            type="text"
-            icon="el-icon-download"
-            class="template-download"
-            :loading="templateDownloading"
-            @click="downloadTemplate"
-          >下载修改收货通知单箱号信息模板</el-button>
+              type="text"
+              icon="el-icon-download"
+              class="template-download"
+              :loading="templateDownloading"
+              @click="downloadTemplate"
+          >下载修改收货通知单箱号信息模板
+          </el-button>
         </template>
       </el-alert>
       <el-upload
-        class="fix-uploader"
-        drag
-        action="#"
-        :auto-upload="false"
-        :limit="1"
-        :file-list="fixFileList"
-        :on-change="onFixFileChange"
-        :on-remove="onFixFileRemove"
-        accept=".xlsx,.xls"
+          class="fix-uploader"
+          drag
+          action="#"
+          :auto-upload="false"
+          :limit="1"
+          :file-list="fixFileList"
+          :on-change="onFixFileChange"
+          :on-remove="onFixFileRemove"
+          accept=".xlsx,.xls"
       >
         <i class="el-icon-upload"></i>
         <div class="el-upload__text">把箱号信息 Excel 拖到此处，或<em>点击选择</em></div>
@@ -190,24 +177,24 @@
 </template>
 
 <script>
-import { queryReceive, exportReceiveExcel, exportBatchReceive, fixBoxNo } from '@/api/kingdee/receive'
-import { downloadExcelTemplate } from '@/api/kingdee/template'
-import { saveBlob } from '@/utils/download'
+import {queryReceive, exportReceiveExcel, fixBoxNo} from '@/api/kingdee/receive'
+import {downloadExcelTemplate} from '@/api/kingdee/template'
+import {saveBlob} from '@/utils/download'
 import DossierPanel from './DossierPanel.vue'
-import { mergeDossiers, SOURCE_KEY, SOURCE_LABEL } from './mergeDossier'
-import { createReceiveSchema } from '../schema'
-import { emptyQueryResult, normalizeQueryResult } from '../queryResult'
+import {mergeDossiers, SOURCE_KEY, SOURCE_LABEL} from './mergeDossier'
+import {createReceiveSchema} from '../schema'
+import {emptyQueryResult, normalizeQueryResult} from '../queryResult'
 
 // 收货箱明细表名：修改箱号信息功能的数据来源
 const BOX_TABLE = 'tk_usp_receivingboxentry'
 
 export default {
   name: 'PurReceiveIndex',
-  components: { DossierPanel },
+  components: {DossierPanel},
   data() {
     return {
       metaInfo: createReceiveSchema(),
-      queryParams: { billNo: '', fid: null },
+      queryParams: {receiveNoticeBillNo: '', billNo: ''},
       exportTable: 'all',
       exporting: false,
       demoBillNos: ['CGSH-20261111-0001', 'CGSH-20261111-0002', 'CGSH-20261110-0003'],
@@ -223,11 +210,18 @@ export default {
     }
   },
   computed: {
-    columnLabels() { return this.metaInfo.columnLabels || {} },
-    tableDefs() { return this.metaInfo.tables || [] },
-    isBatchQuery() { return /[,，]/.test((this.queryParams.billNo || '').trim()) },
-    dossiers() { return this.queryResult.items },
-    primaryDossier() { return this.dossiers[0] || null },
+    columnLabels() {
+      return this.metaInfo.columnLabels || {}
+    },
+    tableDefs() {
+      return this.metaInfo.tables || []
+    },
+    dossiers() {
+      return this.queryResult.items
+    },
+    primaryDossier() {
+      return this.dossiers[0] || null
+    },
     foundBatchItems() {
       return this.dossiers.filter(item => item.found)
     },
@@ -239,18 +233,26 @@ export default {
       return mergeDossiers(this.foundBatchItems, this.tableDefs)
     },
     mergedColumnLabels() {
-      return Object.assign({}, this.columnLabels, { [SOURCE_KEY]: SOURCE_LABEL })
+      return Object.assign({}, this.columnLabels, {[SOURCE_KEY]: SOURCE_LABEL})
     },
     sourceColumn() {
-      return { key: SOURCE_KEY, label: SOURCE_LABEL }
+      return {key: SOURCE_KEY, label: SOURCE_LABEL}
     },
-    canExport() { return this.queryResult.foundCount > 0 },
-    modeType() { return this.isRealDb ? 'warning' : 'success' },
-    modeText() { return this.isRealDb ? '真实金蝶库' : 'H2 演示库' },
-    isRealDb() { return this.queryResult.mode === 'kingdee' },
+    canExport() {
+      return this.queryResult.foundCount > 0
+    },
+    modeType() {
+      return this.isRealDb ? 'warning' : 'success'
+    },
+    modeText() {
+      return this.isRealDb ? '真实金蝶库' : 'H2 演示库'
+    },
+    isRealDb() {
+      return this.queryResult.mode === 'kingdee'
+    },
     // 当前展示的档案：批量模式取合并结果，单号模式取单据档案
     currentDossier() {
-      return this.isBatchQuery ? this.mergedDossier : this.primaryDossier
+      return this.dossiers.length > 1 ? this.mergedDossier : this.primaryDossier
     },
     // 箱号信息行：修改箱号信息功能的数据来源
     boxRows() {
@@ -294,19 +296,15 @@ export default {
     },
     handleQuery() {
       const billNo = (this.queryParams.billNo || '').trim()
-      if (!billNo && !this.queryParams.fid) {
-        this.$message.warning('请输入采购收货单号')
+      const receiveNoticeBillNo = (this.queryParams.receiveNoticeBillNo || '').trim()
+      if (!billNo && !receiveNoticeBillNo) {
+        this.$message.warning('请输入采购收货单号或者收货通知单号')
         return
       }
       this.loading = true
       this.errorMsg = ''
       this.queryResult = emptyQueryResult()
-      const params = this.isBatchQuery
-        ? { billNos: billNo }
-        : {
-            billNo: billNo || undefined,
-            fid: this.queryParams.fid || undefined
-          }
+      const params = {billNo, receiveNoticeBillNo}
       queryReceive(params).then(res => {
         this.queryResult = normalizeQueryResult(res)
         this.hasSearched = true
@@ -318,21 +316,12 @@ export default {
         this.errorMsg = (error && error.message) || '查询失败'
       })
     },
-    onBillNoInput() {
-      this.queryParams.fid = null
-    },
-    chooseCandidate(row) {
-      this.queryParams.billNo = row.billNo
-      this.queryParams.fid = row.fid
-      this.handleQuery()
-    },
     useDemoBill(no) {
       this.queryParams.billNo = no
-      this.queryParams.fid = null
       this.handleQuery()
     },
     resetQuery() {
-      this.queryParams = { billNo: '', fid: null }
+      this.queryParams = {receiveNoticeBillNo: '', billNo: ''}
       this.queryResult = emptyQueryResult()
       this.hasSearched = false
       this.errorMsg = ''
@@ -341,16 +330,15 @@ export default {
       if (!this.canExport) return
       this.exporting = true
       const billNo = (this.queryParams.billNo || '').trim()
-      const isBatch = this.isBatchQuery
-      const params = isBatch
-        ? { billNos: billNo, table: this.exportTable }
-        : { billNo: billNo || undefined, fid: this.queryParams.fid || undefined, table: this.exportTable }
-      const request = isBatch ? exportBatchReceive(params) : exportReceiveExcel(params)
+      const receiveNoticeBillNo = (this.queryParams.receiveNoticeBillNo || '').trim()
+      const params = {billNo, receiveNoticeBillNo, table: this.exportTable}
+      const request = exportReceiveExcel(params)
+      const isBatch = this.dossiers.length > 1
       const subject = isBatch
-        ? '批量' + this.dossiers.length + '单'
-        : ((this.primaryDossier && this.primaryDossier.billNo) || 'query')
+          ? '批量' + this.dossiers.length + '单'
+          : ((this.primaryDossier && this.primaryDossier.billNo) || 'query')
       const name = '收货单_' + subject + '_' +
-        (this.exportTable === 'all' ? '全部表' : this.exportTable) + '.xlsx'
+          (this.exportTable === 'all' ? '全部表' : this.exportTable) + '.xlsx'
       request.then(res => {
         this.exporting = false
         this.saveExcelBlob(res, name)
@@ -369,7 +357,7 @@ export default {
     downloadTemplate() {
       this.templateDownloading = true
       downloadExcelTemplate('receiveBoxNo').then(res =>
-        saveBlob(res, '修改收货通知单箱号信息模板.xlsx')
+          saveBlob(res, '修改收货通知单箱号信息模板.xlsx')
       ).then(() => {
         this.$message.success('模板已下载')
       }).catch(err => {
@@ -379,15 +367,15 @@ export default {
       })
     },
     exportJson() {
-      const isBatch = this.isBatchQuery
+      const isBatch = this.dossiers.length > 1
       const content = JSON.stringify(this.queryResult, null, 2)
-      const blob = new Blob([content], { type: 'application/json;charset=utf-8' })
+      const blob = new Blob([content], {type: 'application/json;charset=utf-8'})
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
       const subject = isBatch
-        ? '批量' + this.dossiers.length + '单'
-        : ((this.primaryDossier && this.primaryDossier.billNo) || 'query')
+          ? '批量' + this.dossiers.length + '单'
+          : ((this.primaryDossier && this.primaryDossier.billNo) || 'query')
       link.download = '收货单_' + subject + '.json'
       document.body.appendChild(link)
       link.click()
@@ -400,19 +388,81 @@ export default {
 </script>
 
 <style scoped>
-.page-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
-.page-head h2 { margin: 0 0 6px; font-size: 20px; color: #1f2d3d; }
-.page-head p { margin: 0; font-size: 13px; color: #7a869a; }
-.search-card { border-radius: 8px; }
-.search-card /deep/ .el-card__body { padding-bottom: 12px; }
-.search-card /deep/ .el-form-item { margin-bottom: 10px; }
-.demo-line { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #7a869a; border-top: 1px dashed #e8edf3; padding-top: 10px; }
-.demo-link { font-size: 12px; }
-.demo-hint { color: #a8b0bf; }
-.empty-block { margin-top: 18px; background: #fff; border-radius: 8px; padding: 40px 0; }
-.clickable-table { cursor: pointer; }
-.inner-tip { margin-bottom: 12px; }
-.template-download { margin-left: 8px; }
-.fix-uploader { margin-bottom: 12px; }
-.fix-summary { font-size: 12px; color: #909399; }
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.page-head h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: #1f2d3d;
+}
+
+.page-head p {
+  margin: 0;
+  font-size: 13px;
+  color: #7a869a;
+}
+
+.search-card {
+  border-radius: 8px;
+}
+
+.search-card /deep/ .el-card__body {
+  padding-bottom: 12px;
+}
+
+.search-card /deep/ .el-form-item {
+  margin-bottom: 10px;
+}
+
+.demo-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: #7a869a;
+  border-top: 1px dashed #e8edf3;
+  padding-top: 10px;
+}
+
+.demo-link {
+  font-size: 12px;
+}
+
+.demo-hint {
+  color: #a8b0bf;
+}
+
+.empty-block {
+  margin-top: 18px;
+  background: #fff;
+  border-radius: 8px;
+  padding: 40px 0;
+}
+
+.clickable-table {
+  cursor: pointer;
+}
+
+.inner-tip {
+  margin-bottom: 12px;
+}
+
+.template-download {
+  margin-left: 8px;
+}
+
+.fix-uploader {
+  margin-bottom: 12px;
+}
+
+.fix-summary {
+  font-size: 12px;
+  color: #909399;
+}
 </style>

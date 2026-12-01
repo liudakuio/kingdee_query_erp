@@ -68,8 +68,8 @@ class PurReceiveIntegrationTest {
     }
 
     @Test
-    void queryByFidShouldWorkAndEmptyChildTablesShouldBeHandled() throws Exception {
-        mockMvc.perform(get("/kingdee/receive/query").param("fid", "1003"))
+    void queryByBillNoShouldHandleEmptyChildTables() throws Exception {
+        mockMvc.perform(get("/kingdee/receive/query").param("billNo", "CGSH-20261110-0003"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items[0].found").value(true))
                 .andExpect(jsonPath("$.data.items[0].billNo").value("CGSH-20261110-0003"))
@@ -143,7 +143,7 @@ class PurReceiveIntegrationTest {
     @Test
     void exportEmptyBoxTableShouldContainOnlyHeaderWithCustomColumn() throws Exception {
         MvcResult result = mockMvc.perform(get("/kingdee/receive/export")
-                        .param("fid", "1003").param("table", "tk_usp_receivingboxentry"))
+                        .param("billNo", "CGSH-20261110-0003").param("table", "tk_usp_receivingboxentry"))
                 .andExpect(status().isOk())
                 .andReturn();
 

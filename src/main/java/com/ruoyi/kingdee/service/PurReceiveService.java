@@ -20,6 +20,7 @@ import com.ruoyi.kingdee.domain.PurRecBillWb;
 import com.ruoyi.kingdee.domain.ReceivingBoxEntry;
 import com.ruoyi.kingdee.dto.PurReceiveQuery;
 import com.ruoyi.kingdee.mapper.receive.PurReceiveMapper;
+import com.ruoyi.kingdee.mapper.receivenotice.ReceivenoticeMapper;
 import com.ruoyi.kingdee.service.support.BatchAssembler;
 import com.ruoyi.kingdee.service.support.DossierAssembler;
 import com.ruoyi.kingdee.util.BillNos;
@@ -27,7 +28,7 @@ import com.ruoyi.kingdee.util.QuerySupport;
 import com.ruoyi.kingdee.util.RowUtils;
 import com.ruoyi.kingdee.vo.BatchResultVO;
 import com.ruoyi.kingdee.vo.BatchTotalsVO;
-import com.ruoyi.kingdee.vo.BillCandidateVO;
+import com.ruoyi.kingdee.vo.DossierResultVO;
 import com.ruoyi.kingdee.vo.EntryExtVO;
 import com.ruoyi.kingdee.vo.EntryStatsVO;
 import com.ruoyi.kingdee.vo.PurReceiveAttachVO;
@@ -45,6 +46,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -61,27 +63,91 @@ public class PurReceiveService {
     private static final Logger log = LoggerFactory.getLogger(PurReceiveService.class);
 
     private final PurReceiveMapper mapper;
+    private final ReceivenoticeMapper receiveNoticeMapper;
     private final KingdeeProperties properties;
     private final Environment environment;
 
-    public PurReceiveService(PurReceiveMapper mapper, KingdeeProperties properties, Environment environment) {
+    public PurReceiveService(PurReceiveMapper mapper, ReceivenoticeMapper receiveNoticeMapper,
+                             KingdeeProperties properties, Environment environment) {
         this.mapper = mapper;
+        this.receiveNoticeMapper = receiveNoticeMapper;
         this.properties = properties;
         this.environment = environment;
     }
 
     /**
+     * 统一查询入口：前端原样传入单号，后端负责拆分、收货通知单号映射与单/批量路由。
+     */
+    public BatchResultVO queryByCondition(PurReceiveQuery query) {
+        List<String> warnings = new ArrayList<>();
+        List<String> billNos = resolveBillNos(query, warnings);
+
+        BatchResultVO batch = queryBatch(String.join(",", billNos));
+        if (!warnings.isEmpty()) {
+            for (DossierResultVO item : batch.getItems()) {
+                List<String> itemWarnings = item.getWarnings() == null
+                        ? new ArrayList<String>() : new ArrayList<String>(item.getWarnings());
+                itemWarnings.addAll(warnings);
+                item.setWarnings(itemWarnings);
+            }
+        }
+        return batch;
+    }
+
+    /** 供导出复用：把查询条件解析成采购收货单号列表。 */
+    public List<String> resolveBillNos(PurReceiveQuery query) {
+        return resolveBillNos(query, new ArrayList<String>());
+    }
+
+    private List<String> resolveBillNos(PurReceiveQuery query, List<String> warnings) {
+        LinkedHashSet<String> billNos = new LinkedHashSet<>();
+
+        String batchNos = query.batchNos();
+        if (batchNos != null) {
+            billNos.addAll(BillNos.parse(batchNos));
+        } else {
+            String billNo = QuerySupport.trimToNull(query.getBillNo());
+            if (billNo != null) {
+                BillNos.validate(billNo);
+                billNos.add(billNo);
+            }
+        }
+
+        String receiveNoticeBillNo = QuerySupport.trimToNull(query.getReceiveNoticeBillNo());
+        if (receiveNoticeBillNo != null) {
+            for (String noticeNo : BillNos.parse(receiveNoticeBillNo)) {
+                BillNos.validate(noticeNo);
+                List<PurRecBill> rows = QuerySupport.safe(PurReceiveSchema.BILL,
+                        () -> receiveNoticeMapper.selectPurRecBillByFbillno(noticeNo), warnings, log);
+                if (rows.isEmpty()) {
+                    warnings.add("未找到收货通知单号 " + noticeNo + " 对应的采购收货单");
+                }
+                for (PurRecBill row : rows) {
+                    String mappedNo = QuerySupport.trimToNull(row.getFbillno());
+                    if (mappedNo != null) {
+                        billNos.add(mappedNo);
+                    }
+                }
+            }
+        }
+
+        if (billNos.isEmpty()) {
+            throw new IllegalArgumentException("请输入采购收货单号或者收货通知单号");
+        }
+        return new ArrayList<String>(billNos);
+    }
+
+    /**
      * 兼容内部调用的简化入口；Controller 统一使用 {@link #query(PurReceiveQuery)}。
      */
-    public PurReceiveDossierVO query(String billNo, String fid) {
+    public PurReceiveDossierVO query(String billNo) {
         PurReceiveQuery query = new PurReceiveQuery();
         query.setBillNo(billNo);
-        query.setFid(fid);
         return query(query);
     }
 
     /**
-     * 按单号（或内码）查询整张收货单的关联数据。
+     * 按单据编号查询整张收货单的关联数据。
      */
     public PurReceiveDossierVO query(PurReceiveQuery query) {
         long start = System.currentTimeMillis();
@@ -89,35 +155,21 @@ public class PurReceiveService {
         PurReceiveDossierVO result = new PurReceiveDossierVO();
 
         String no = QuerySupport.trimToNull(query.getBillNo());
-        Object fidParam = RowUtils.keyParam(query.getFid());
-        if (no != null) {
-            BillNos.validate(no);
-        }
-        if (fidParam != null && query.getFid() != null) {
-            BillNos.validate(query.getFid().trim());
-        }
-
-        if (no == null && fidParam == null) {
+        if (no == null) {
             throw new IllegalArgumentException("请输入采购收货单号");
         }
+        BillNos.validate(no);
 
-        List<PurRecBill> bills = fidParam != null
-                ? QuerySupport.safe(PurReceiveSchema.BILL, () -> mapper.selectPage(
-                        new Page<PurRecBill>(1, 1, false),
-                        new QueryWrapper<PurRecBill>().eq("fid", fidParam)).getRecords(), warnings, log)
-                : QuerySupport.safe(PurReceiveSchema.BILL, () -> mapper.selectPage(
-                        new Page<PurRecBill>(1, properties.getMaxCandidates(), false),
-                        new QueryWrapper<PurRecBill>().eq("fbillno", no)).getRecords(), warnings, log);
+        List<PurRecBill> bills = QuerySupport.safe(PurReceiveSchema.BILL, () -> mapper.selectPage(
+                new Page<PurRecBill>(1, properties.getMaxCandidates(), false),
+                new QueryWrapper<PurRecBill>().eq("fbillno", no)).getRecords(), warnings, log);
 
         if (bills.isEmpty()) {
-            result.setMessage(fidParam != null
-                    ? "未找到内码为 " + query.getFid() + " 的采购收货单"
-                    : "未找到单据编号为 " + no + " 的采购收货单");
-        } else if (fidParam == null && bills.size() > 1) {
-            result.setAmbiguous(true);
-            result.setCandidates(candidatesFromRows(bills));
-            result.setMessage("同一单据编号存在 " + bills.size() + " 条记录，请按内码精确选择");
+            result.setMessage("未找到单据编号为 " + no + " 的采购收货单");
         } else {
+            if (bills.size() > 1) {
+                warnings.add("同一单据编号存在 " + bills.size() + " 条记录，默认展示第一条");
+            }
             buildDossier(bills.get(0), result, warnings);
         }
         DossierAssembler.finish(result, start, warnings, environment, PurReceiveSchema.tableDefs().size());
@@ -140,7 +192,7 @@ public class PurReceiveService {
         for (String no : numbers) {
             PurReceiveDossierVO item;
             try {
-                item = query(no, null);
+                item = query(no);
                 if (item.getBillNo() == null) {
                     item.setBillNo(no);
                 }
@@ -297,18 +349,6 @@ public class PurReceiveService {
                             TableDefVO def, List<?> rows, Class<?> entityType) {
         TableSectionVO section = DossierAssembler.section(def, rows, entityType, properties.getMaxRowsPerTable());
         tables.put(def.getName(), section);
-    }
-
-    /**
-     * 主表实体转换为候选单据 VO。
-     */
-    private List<BillCandidateVO> candidatesFromRows(List<PurRecBill> rows) {
-        List<BillCandidateVO> candidates = new ArrayList<>();
-        for (PurRecBill row : rows) {
-            candidates.add(DossierAssembler.candidate(
-                    row.getFid(), row.getFbillno(), row.getFbillstatus(), row.getFbiztime()));
-        }
-        return candidates;
     }
 
     private String text(Object value) {

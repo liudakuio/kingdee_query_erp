@@ -66,7 +66,7 @@ class VehiclePlanUnitTest {
     @Test
     void queryShouldRejectIllegalBillNo() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.query("A'B", null));
+                () -> service.query("A'B"));
         assertTrue(error.getMessage().contains("非法字符"));
     }
 

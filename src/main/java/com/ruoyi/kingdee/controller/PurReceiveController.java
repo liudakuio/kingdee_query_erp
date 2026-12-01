@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.List;
 
 /**
  * 采购收货单查询接口。响应体与若依前端 request.js 约定一致：{code, msg, data}。
@@ -41,16 +42,11 @@ public class PurReceiveController {
     }
 
     /**
-     * 主查询：单号/内码查整张收货单；billNos 或逗号分隔的 billNo 走批量查询。
-     * fid 用于从重复单号候选中精确选择。
+     * 主查询：前端原样传入单号/收货通知单号，后端统一拆分并路由单查或批量。
      */
     @GetMapping("/query")
     public AjaxResult query(@ModelAttribute PurReceiveQuery query) {
-        String batchNos = query.batchNos();
-        if (batchNos != null) {
-            return AjaxResult.success(service.queryBatch(batchNos));
-        }
-        return AjaxResult.success(BatchResultVO.fromSingle(service.query(query)));
+        return AjaxResult.success(service.queryByCondition(query));
     }
 
     /**
@@ -69,10 +65,17 @@ public class PurReceiveController {
      */
     @GetMapping("/export")
     public void export(@ModelAttribute PurReceiveQuery query, HttpServletResponse response) throws IOException {
-        byte[] data = excelExportService.build(query.getBillNo(), query.getFid(), query.getTable());
-        String subject = query.getBillNo() != null && !query.getBillNo().trim().isEmpty()
-                ? query.getBillNo().trim()
-                : (query.getFid() != null && !query.getFid().trim().isEmpty() ? query.getFid().trim() : "query");
+        List<String> billNos = service.resolveBillNos(query);
+        byte[] data;
+        String subject;
+        if (billNos.size() == 1) {
+            data = excelExportService.build(billNos.get(0), null, query.getTable());
+            subject = billNos.get(0);
+        } else {
+            String joined = String.join(",", billNos);
+            data = excelExportService.buildBatch(joined, query.getTable());
+            subject = "批量" + billNos.size() + "单";
+        }
         ExcelResponseWriter.write(response, data,
                 "采购收货单_" + subject + "_" + ExcelResponseWriter.scopeOf(
                         query.getTable(), ExcelExportService.ALL_TABLES) + ".xlsx");

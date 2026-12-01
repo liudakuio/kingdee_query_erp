@@ -19,7 +19,6 @@ import com.ruoyi.kingdee.util.QuerySupport;
 import com.ruoyi.kingdee.util.RowUtils;
 import com.ruoyi.kingdee.vo.BatchResultVO;
 import com.ruoyi.kingdee.vo.BatchTotalsVO;
-import com.ruoyi.kingdee.vo.BillCandidateVO;
 import com.ruoyi.kingdee.vo.EntryExtVO;
 import com.ruoyi.kingdee.vo.EntryStatsVO;
 import com.ruoyi.kingdee.vo.TableDefVO;
@@ -60,48 +59,59 @@ public class VehiclePlanService {
         this.environment = environment;
     }
 
+    /**
+     * 统一查询入口：前端原样传入单号，后端负责拆分与单/批量路由。
+     */
+    public BatchResultVO queryByCondition(BillQuery query) {
+        List<String> billNos = resolveBillNos(query);
+        return queryBatch(String.join(",", billNos));
+    }
+
+    /** 供导出复用：把查询条件解析成单号列表。 */
+    public List<String> resolveBillNos(BillQuery query) {
+        String batchNos = query.batchNos();
+        if (batchNos == null) {
+            String billNo = QuerySupport.trimToNull(query.getBillNo());
+            if (billNo == null) {
+                throw new IllegalArgumentException("请输入采购车辆计划单号");
+            }
+            BillNos.validate(billNo);
+            batchNos = billNo;
+        }
+        return BillNos.parse(batchNos);
+    }
+
     /** 兼容内部调用的简化入口；Controller 统一使用 {@link #query(BillQuery)}。 */
-    public VehiclePlanDossierVO query(String billNo, String fid) {
+    public VehiclePlanDossierVO query(String billNo) {
         BillQuery query = new BillQuery();
         query.setBillNo(billNo);
-        query.setFid(fid);
         return query(query);
     }
 
     /**
-     * 按单据编号（或主表内码）查询整张采购车辆计划档案。
-     *
-     * @param query 查询条件，billNo 与 fid 二选一
+     * 按单据编号查询整张采购车辆计划档案。
      */
     public VehiclePlanDossierVO query(BillQuery query) {
         long start = System.currentTimeMillis();
         List<String> warnings = new ArrayList<>();
         VehiclePlanDossierVO result = new VehiclePlanDossierVO();
 
-        Object fidParam = RowUtils.keyParam(query.getFid());
         String no = QuerySupport.trimToNull(query.getBillNo());
-        if (no != null) {
-            BillNos.validate(no);
-        }
-        if (fidParam == null && no == null) {
+        if (no == null) {
             throw new IllegalArgumentException("请输入采购车辆计划单号");
         }
+        BillNos.validate(no);
 
-        List<VehiclePlan> plans = fidParam != null
-                ? QuerySupport.safe(VehiclePlanSchema.PLAN, () -> mapper.selectPage(
-                        new Page<VehiclePlan>(1, 1, false),
-                        new QueryWrapper<VehiclePlan>().eq("fid", fidParam)).getRecords(), warnings, log)
-                : QuerySupport.safe(VehiclePlanSchema.PLAN, () -> mapper.selectPage(
-                        new Page<VehiclePlan>(1, properties.getMaxCandidates(), false),
-                        new QueryWrapper<VehiclePlan>().eq("fbillno", no)).getRecords(), warnings, log);
+        List<VehiclePlan> plans = QuerySupport.safe(VehiclePlanSchema.PLAN, () -> mapper.selectPage(
+                new Page<VehiclePlan>(1, properties.getMaxCandidates(), false),
+                new QueryWrapper<VehiclePlan>().eq("fbillno", no)).getRecords(), warnings, log);
 
         if (plans.isEmpty()) {
-            result.setMessage(fidParam != null ? "未找到内码为 " + query.getFid() + " 的采购车辆计划" : "未找到单据编号为 " + no + " 的采购车辆计划");
-        } else if (fidParam == null && plans.size() > 1) {
-            result.setAmbiguous(true);
-            result.setCandidates(candidatesFromPlans(plans));
-            result.setMessage("同一单据编号存在 " + plans.size() + " 条记录，请按内码 fid 精确选择");
+            result.setMessage("未找到单据编号为 " + no + " 的采购车辆计划");
         } else {
+            if (plans.size() > 1) {
+                warnings.add("同一单据编号存在 " + plans.size() + " 条记录，默认展示第一条");
+            }
             buildDossier(plans.get(0), result, warnings);
         }
         DossierAssembler.finish(result, start, warnings, environment, VehiclePlanSchema.tableDefs().size());
@@ -124,7 +134,7 @@ public class VehiclePlanService {
         for (String no : numbers) {
             VehiclePlanDossierVO item;
             try {
-                item = query(no, null);
+                item = query(no);
                 if (item.getBillNo() == null) {
                     item.setBillNo(no);
                 }
@@ -225,16 +235,6 @@ public class VehiclePlanService {
                             TableDefVO def, List<?> rows, Class<?> entityType) {
         TableSectionVO section = DossierAssembler.section(def, rows, entityType, properties.getMaxRowsPerTable());
         tables.put(def.getName(), section);
-    }
-
-    /** 重复单号候选列表：已有实体字段转换为明确 VO。 */
-    private List<BillCandidateVO> candidatesFromPlans(List<VehiclePlan> plans) {
-        List<BillCandidateVO> candidates = new ArrayList<>();
-        for (VehiclePlan plan : plans) {
-            candidates.add(DossierAssembler.candidate(
-                    plan.getFid(), plan.getFbillno(), plan.getFbillstatus(), null));
-        }
-        return candidates;
     }
 
     private String text(Object value) {

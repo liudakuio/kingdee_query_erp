@@ -19,12 +19,3 @@ export function exportVehiclePlanExcel(params) {
   })
 }
 
-// 批量导出 Excel：每个单据的数据追加到同一张表，末尾标注来源单据编号
-export function exportVehiclePlanBatchExcel(params) {
-  return request({
-    url: '/kingdee/vehicleplan/exportBatch',
-    method: 'get',
-    params,
-    responseType: 'blob'
-  })
-}

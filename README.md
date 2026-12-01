@@ -71,7 +71,6 @@ npm run serve        # http://localhost:8081 ，已代理 /kingdee → http://lo
 | 方法 | 地址 | 说明 |
 | --- | --- | --- |
 | GET | `/kingdee/receive/query?billNo=xxx` | 精确查询单号，返回统一查询结果（items 中 1 个档案） |
-| GET | `/kingdee/receive/query?fid=1001` | 按主表内码精确查询（同号多单时前端让用户选择内码） |
 | GET | `/kingdee/receive/query?billNos=a,b` | 批量查询，返回统一查询结果（items 中多个档案） |
 | GET | `/kingdee/template/download?key=receiveBoxNo` | 下载 Excel 模板（当前：修改收货通知单箱号信息模板） |
 

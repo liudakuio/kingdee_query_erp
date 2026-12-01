@@ -63,7 +63,7 @@
     />
 
     <!-- 批量查询：所有单据合并成一份结果，各表首列标识来源单据 -->
-    <template v-if="isBatchQuery && dossiers.length">
+    <template v-if="dossiers.length > 1">
       <vehicle-plan-panel
         v-if="mergedDossier.found"
         :dossier="mergedDossier"
@@ -85,7 +85,7 @@
 
     <!-- 单号查询 -->
     <vehicle-plan-panel
-      v-if="!isBatchQuery && primaryDossier && primaryDossier.found"
+      v-if="dossiers.length <= 1 && primaryDossier && primaryDossier.found"
       :dossier="primaryDossier"
       :table-defs="tableDefs"
       :column-labels="columnLabels"
@@ -95,8 +95,7 @@
 </template><script>
 import {
   queryVehiclePlan,
-  exportVehiclePlanExcel,
-  exportVehiclePlanBatchExcel
+  exportVehiclePlanExcel
 } from '@/api/kingdee/vehiclePlan'
 import VehiclePlanPanel from './VehiclePlanPanel.vue'
 import { mergeDossiers, SOURCE_KEY, SOURCE_LABEL } from '../receive/mergeDossier'
@@ -109,7 +108,7 @@ export default {
   data() {
     return {
       metaInfo: createVehiclePlanSchema(),
-      queryParams: { billNo: '', fid: null },
+      queryParams: { billNo: '' },
       exportTable: 'all',
       exporting: false,
       queryResult: emptyQueryResult(),
@@ -121,7 +120,6 @@ export default {
   computed: {
     columnLabels() { return this.metaInfo.columnLabels || {} },
     tableDefs() { return this.metaInfo.tables || [] },
-    isBatchQuery() { return /[,，]/.test((this.queryParams.billNo || '').trim()) },
     dossiers() { return this.queryResult.items },
     primaryDossier() { return this.dossiers[0] || null },
     foundBatchItems() {
@@ -155,9 +153,7 @@ export default {
       this.loading = true
       this.errorMsg = ''
       this.queryResult = emptyQueryResult()
-      const params = this.isBatchQuery
-        ? { billNos: billNo }
-        : { billNo, fid: this.queryParams.fid || undefined }
+      const params = { billNo }
       queryVehiclePlan(params).then(res => {
         this.queryResult = normalizeQueryResult(res)
         this.hasSearched = true
@@ -170,7 +166,7 @@ export default {
       })
     },
     resetQuery() {
-      this.queryParams = { billNo: '', fid: null }
+      this.queryParams = { billNo: '' }
       this.queryResult = emptyQueryResult()
       this.hasSearched = false
       this.errorMsg = ''
@@ -179,11 +175,9 @@ export default {
       if (!this.canExport) return
       this.exporting = true
       const billNo = (this.queryParams.billNo || '').trim()
-      const isBatch = this.isBatchQuery
-      const params = isBatch
-        ? { billNos: billNo, table: this.exportTable }
-        : { billNo: billNo || undefined, fid: this.queryParams.fid || undefined, table: this.exportTable }
-      const request = isBatch ? exportVehiclePlanBatchExcel(params) : exportVehiclePlanExcel(params)
+      const params = { billNo, table: this.exportTable }
+      const request = exportVehiclePlanExcel(params)
+      const isBatch = this.dossiers.length > 1
       const subject = isBatch
         ? '批量' + this.dossiers.length + '单'
         : ((this.primaryDossier && this.primaryDossier.billNo) || 'query')
@@ -221,7 +215,7 @@ export default {
       this.$message.success('已导出 Excel')
     },
     exportJson() {
-      const isBatch = this.isBatchQuery
+      const isBatch = this.dossiers.length > 1
       const content = JSON.stringify(this.queryResult, null, 2)
       const blob = new Blob([content], { type: 'application/json;charset=utf-8' })
       const url = URL.createObjectURL(blob)

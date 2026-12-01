@@ -30,7 +30,7 @@ public class ExcelExportService extends AbstractTableExportService {
 
     @Override
     protected DossierResultVO queryDossier(String billNo, String fid) {
-        return queryService.query(billNo, fid);
+        return queryService.query(billNo);
     }
 
     @Override
